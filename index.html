@@ -98,6 +98,13 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
 .pin.low{border:2px dashed var(--warning)}
 .pin.sel{transform:scale(1.3);box-shadow:0 0 0 4px rgba(35,219,140,.45),0 2px 8px rgba(0,0,0,.6)}
 .leaflet-marker-icon:hover .pin{transform:scale(1.15)}
+.leaflet-marker-icon{display:grid;place-items:center}
+.z-mid .pin{width:22px;height:22px}
+.z-mid .pin svg{width:12px;height:12px}
+.z-far .pin{width:12px;height:12px;border-width:1.5px}
+.z-far .pin svg{display:none}
+.z-far .pin.sel,.z-mid .pin.sel{width:30px;height:30px}
+.z-far .pin.sel svg{display:block}
 .leaflet-popup-content-wrapper{background:var(--popover);color:var(--foreground);border-radius:var(--r-xl);
   box-shadow:var(--shadow);border:1px solid var(--border)}
 .leaflet-popup-tip{background:var(--popover)}
@@ -211,6 +218,9 @@ function init(data){
   L.imageOverlay(data.map.src, bounds).addTo(map);
   map.attributionControl.setPrefix('').addAttribution('Map: Grand Theft Auto VI, © Rockstar Games');
   map.fitBounds(bounds);
+  const sizePins = () => { const z = map.getZoom(), c = map.getContainer().classList;
+    c.toggle('z-far', z < -1.25); c.toggle('z-mid', z >= -1.25 && z < -0.25); };
+  map.on('zoomend', sizePins); sizePins();
 
   stores.forEach(s => {
     const m = L.marker([-s.y, s.x], {icon: pinIcon(s, false), title: s.name, riseOnHover:true, keyboard:true});
