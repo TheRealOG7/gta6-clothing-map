@@ -131,7 +131,7 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
   .app{flex-direction:column}
   .mapwrap{flex:1}
   .panel{position:absolute;left:0;right:0;bottom:0;width:auto;height:46%;border-right:0;border-top:1px solid var(--border);
-    border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.4);transition:height .25s}
+    border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.4);transition:height .25s;z-index:1001}
   .panel.min{height:150px}
   .panel.max{height:88%}
   .handle{display:block;width:100%;height:20px;border:0;background:none;cursor:pointer;flex:none;position:relative}
@@ -235,7 +235,8 @@ function init(data){
   if (P.get('q')) { state.q = P.get('q'); $('q').value = state.q; }
   apply();
   if (P.get('store') && markers[P.get('store')]) select(P.get('store'), true);
-  else if (!P.get('view') || P.get('view') === 'vc') map.setView([-1950, 2000], -1.5);
+  else if (state.cats.size || state.q) fitVisible();
+  else map.setView([-1950, 2000], innerWidth <= 760 ? -1.75 : -1.5);
 
   $('q').addEventListener('input', e => { state.q = e.target.value.trim(); apply(); });
   $('clear').onclick = () => { $('q').value=''; state.q=''; apply(); $('q').focus(); };
@@ -283,7 +284,7 @@ function buildChips(){
     const c = b.dataset.c;
     if (!c) state.cats.clear();
     else state.cats.has(c) ? state.cats.delete(c) : state.cats.add(c);
-    apply();
+    apply(); fitVisible();
   };
 }
 
@@ -302,6 +303,12 @@ function apply(){
   });
   stores.forEach(s => { const m = markers[s.id]; visible(s) ? m.addTo(map) : m.remove(); });
   renderList(); syncURL();
+}
+
+function fitVisible(){
+  const v = stores.filter(visible); if (!v.length) return;
+  const pad = innerWidth <= 760 ? {paddingTopLeft:[24,24], paddingBottomRight:[24, innerHeight*0.5]} : {padding:[48,48]};
+  map.flyToBounds(L.latLngBounds(v.map(s => [-s.y, s.x])), {...pad, maxZoom:0, duration:.6});
 }
 
 function renderList(){
