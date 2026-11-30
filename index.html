@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GTA 6 Clothing Store Map | GAMES.GG</title>
+<meta name="description" content="Every GTA 6 clothing store, barber, salon and tattoo studio on the Leonida map. Filter by type and find the closest place to change your look.">
+<meta property="og:title" content="GTA 6 Clothing Store Map | GAMES.GG">
+<meta property="og:description" content="All 113 GTA 6 clothing stores, salons and tattoo studios on one map.">
+<meta property="og:image" content="og-thumb.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+/* Tokens from the GAMES.GG Paper design system (Foundations: Color, Type, Spacing) */
+:root{
+  --background:#060D17; --card:#141D2D; --popover:#252E3F; --input:#364153; --ink:#030712;
+  --foreground:#F9FAFB; --fg-soft:rgba(249,250,251,.75); --neutral-type:#D1D5DC; --muted-fg:#99A1AF;
+  --border:rgba(255,255,255,.08); --primary:#23DB8C; --primary-type:#23DB8C; --warning:#F8CE5A;
+  --map-bg:#0B1A2A; --shadow:0 8px 24px rgba(0,0,0,.45);
+  --r-sm:4px; --r-md:6px; --r-lg:8px; --r-xl:12px;
+  color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --background:#FFFFFF; --card:#F3F4F6; --popover:#FFFFFF; --input:#E5E7EB; --ink:#030712;
+  --foreground:#030712; --fg-soft:rgba(3,7,18,.75); --neutral-type:#364153; --muted-fg:#6A7282;
+  --border:rgba(3,7,18,.1); --primary:#23DB8C; --primary-type:#198051; --warning:#B07C38;
+  --map-bg:#DCE7EE; --shadow:0 8px 24px rgba(3,7,18,.15);
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--background);color:var(--foreground);
+  font:400 14px/20px Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input{font:inherit;color:inherit}
+.app{display:flex;height:100%;width:100%}
+
+/* Panel */
+.panel{width:360px;flex:none;display:flex;flex-direction:column;background:var(--background);
+  border-right:1px solid var(--border);min-height:0;z-index:2}
+.head{padding:16px 16px 12px;display:flex;flex-direction:column;gap:12px}
+.eyebrow{font:600 11px/16px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--primary-type)}
+h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
+.sub{margin:2px 0 0;color:var(--muted-fg);font-size:13px;line-height:18px}
+.search{position:relative}
+.search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted-fg)}
+.search input{width:100%;height:44px;border-radius:var(--r-lg);border:1px solid var(--border);
+  background:var(--card);padding:0 36px 0 38px;outline:none;font-size:14px}
+.search input::placeholder{color:var(--muted-fg)}
+.search input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(35,219,140,.2)}
+.clear{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:32px;height:32px;border:0;
+  background:none;border-radius:var(--r-md);color:var(--muted-fg);cursor:pointer;display:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:9999px;
+  border:1px solid var(--border);background:var(--card);cursor:pointer;font-size:13px;font-weight:500;
+  color:var(--neutral-type);transition:background .15s,border-color .15s}
+.chip:hover{border-color:var(--muted-fg)}
+.chip .dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chip .n{font:500 11px/1 "JetBrains Mono",monospace;color:var(--muted-fg)}
+.chip[aria-pressed="true"]{background:var(--popover);border-color:var(--c);color:var(--foreground)}
+.chip.all[aria-pressed="true"]{border-color:var(--primary)}
+.meta{display:flex;justify-content:space-between;align-items:center;padding:0 16px 8px;color:var(--muted-fg);font-size:12px}
+.meta b{color:var(--foreground);font-weight:600}
+.list{flex:1;overflow:auto;padding:0 8px 8px;min-height:0;scrollbar-width:thin}
+.group{font:600 11px/16px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-fg);padding:12px 8px 6px}
+.row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:8px;border:0;background:none;
+  border-radius:var(--r-lg);cursor:pointer;min-height:44px}
+.row:hover{background:var(--card)}
+.row.active{background:var(--popover)}
+.row .ic{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#030712}
+.row .t{flex:1;min-width:0}
+.row .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .ar{color:var(--muted-fg);font-size:12px;line-height:16px}
+.tag{font:500 10px/16px Inter;padding:0 6px;border-radius:var(--r-sm);white-space:nowrap}
+.tag.warn{background:rgba(248,206,90,.14);color:var(--warning)}
+.tag.ue{background:rgba(180,141,244,.16);color:#B48DF4}
+.empty{padding:32px 16px;text-align:center;color:var(--muted-fg)}
+.foot{padding:10px 16px;border-top:1px solid var(--border);color:var(--muted-fg);font-size:11px;line-height:16px}
+.foot a{color:var(--muted-fg)}
+
+/* Map */
+.mapwrap{position:relative;flex:1;min-width:0}
+#map{position:absolute;inset:0;background:var(--map-bg)}
+.leaflet-container{font:inherit;background:var(--map-bg)}
+.ctrls{position:absolute;right:12px;top:12px;z-index:500;display:flex;flex-direction:column;gap:6px}
+.btn{width:40px;height:40px;border-radius:var(--r-lg);border:1px solid var(--border);background:var(--card);
+  display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow);color:var(--foreground)}
+.btn:hover{background:var(--popover)}
+.legend{position:absolute;left:12px;bottom:12px;z-index:500;background:var(--card);border:1px solid var(--border);
+  border-radius:var(--r-lg);padding:6px 10px;font-size:11px;color:var(--muted-fg);display:flex;gap:12px;box-shadow:var(--shadow)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%;border:2px solid var(--foreground);display:inline-block}
+.legend i.d{border-style:dashed;border-color:var(--warning)}
+
+/* Pins */
+.pin{width:30px;height:30px;border-radius:50%;background:var(--c);color:#030712;display:grid;place-items:center;
+  border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);transition:transform .15s}
+.pin.low{border:2px dashed var(--warning)}
+.pin.sel{transform:scale(1.3);box-shadow:0 0 0 4px rgba(35,219,140,.45),0 2px 8px rgba(0,0,0,.6)}
+.leaflet-marker-icon:hover .pin{transform:scale(1.15)}
+.leaflet-popup-content-wrapper{background:var(--popover);color:var(--foreground);border-radius:var(--r-xl);
+  box-shadow:var(--shadow);border:1px solid var(--border)}
+.leaflet-popup-tip{background:var(--popover)}
+.leaflet-popup-content{margin:14px 16px;min-width:220px}
+.leaflet-container a.leaflet-popup-close-button{color:var(--muted-fg);top:6px;right:6px}
+.pp .cat{display:flex;align-items:center;gap:6px;font:600 11px/16px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--c)}
+.pp h3{margin:4px 0 2px;font:600 16px/22px Inter}
+.pp .ar{color:var(--fg-soft);font-size:13px}
+.pp .nt{margin-top:8px;color:var(--neutral-type);font-size:13px}
+.pp .cf{margin-top:10px;font-size:12px;color:var(--muted-fg);display:flex;gap:6px;align-items:flex-start}
+.pp .acts{display:flex;gap:8px;margin-top:12px}
+.pbtn{height:36px;padding:0 12px;border-radius:var(--r-lg);border:1px solid var(--border);background:var(--card);
+  cursor:pointer;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px}
+.pbtn.primary{background:var(--primary);color:var(--ink);border-color:transparent}
+.leaflet-control-attribution{background:rgba(6,13,23,.7)!important;color:#99A1AF!important;font-size:10px}
+.leaflet-control-attribution a{color:#D1D5DC!important}
+.toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-8px);opacity:0;z-index:600;background:var(--popover);
+  border:1px solid var(--border);padding:8px 14px;border-radius:var(--r-lg);font-weight:500;transition:.2s;pointer-events:none;box-shadow:var(--shadow)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.handle{display:none}
+
+/* Mobile and narrow iframes: map on top, panel becomes a bottom sheet */
+@media (max-width:760px){
+  .app{flex-direction:column}
+  .mapwrap{flex:1}
+  .panel{position:absolute;left:0;right:0;bottom:0;width:auto;height:46%;border-right:0;border-top:1px solid var(--border);
+    border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.4);transition:height .25s}
+  .panel.min{height:150px}
+  .panel.max{height:88%}
+  .handle{display:block;width:100%;height:20px;border:0;background:none;cursor:pointer;flex:none;position:relative}
+  .handle::after{content:"";position:absolute;left:50%;top:8px;width:40px;height:4px;border-radius:2px;background:var(--input);transform:translateX(-50%)}
+  .head{padding:0 16px 10px;gap:10px}
+  .head .titles{display:none}
+  .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:none}
+  .legend{bottom:auto;top:12px}
+  .foot{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="panel" id="panel">
+    <button class="handle" id="handle" aria-label="Expand list"></button>
+    <div class="head">
+      <div class="titles">
+        <div class="eyebrow">GAMES.GG · GTA 6 Map</div>
+        <h1>Clothing Stores in Leonida</h1>
+        <p class="sub">Every clothing store, barber, salon and tattoo studio. Tap a pin or a store to see where it is.</p>
+      </div>
+      <div class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search stores or areas" autocomplete="off" aria-label="Search stores or areas">
+        <button class="clear" id="clear" aria-label="Clear search">✕</button>
+      </div>
+      <div class="chips" id="chips" role="toolbar" aria-label="Filter by store type"></div>
+    </div>
+    <div class="meta"><span id="count"></span><span>Sorted by area</span></div>
+    <div class="list" id="list"></div>
+    <div class="foot">Map art: Grand Theft Auto VI, © Rockstar Games. Store list compiled by GAMES.GG from public guides. Pins show the neighborhood, not the exact storefront.</div>
+  </aside>
+  <main class="mapwrap">
+    <div id="map" aria-label="Map of Leonida"></div>
+    <div class="ctrls">
+      <button class="btn" id="zin" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button class="btn" id="zout" aria-label="Zoom out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14"/></svg></button>
+      <button class="btn" id="zvc" aria-label="Zoom to Vice City" title="Vice City"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V9l5-3v15M9 21V4l6 3v14M15 21v-9l5 2v7M2 21h20"/></svg></button>
+      <button class="btn" id="zall" aria-label="Show whole map" title="Whole map"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+    </div>
+    <div class="legend"><span><i></i>Area confirmed</span><span><i class="d"></i>Best guess</span></div>
+    <div class="toast" id="toast">Link copied</div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+(function(){
+const P = new URLSearchParams(location.search);
+if (P.get('theme') === 'light') document.documentElement.dataset.theme = 'light';
+
+// Category colours come from the Paper palette accents; icons are simple line glyphs.
+const S = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const CATS = {
+  "Casual & Street":     {c:"#23DB8C", i:`<path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3c0 2-2 3-4 3S8 6 8 4z"/>`},
+  "Sportswear":          {c:"#4BD6EA", i:`<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>`},
+  "Formal":              {c:"#B48DF4", i:`<path d="M10 3h4l-1 3 2 11-3 4-3-4 2-11z"/>`},
+  "Souvenir & Swimwear": {c:"#F8CE5A", i:`<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>`},
+  "Thrift":              {c:"#F16D62", i:`<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>`},
+  "Footwear":            {c:"#F0A045", i:`<path d="M2 18v-6l5-1 3-4 3 3 5 2 4 2v4z"/><path d="M2 15h20"/>`},
+  "Hair & Beauty":       {c:"#F49E92", i:`<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>`},
+  "Tattoos":             {c:"#55AEE8", i:`<path d="m14 4 6 6M17 7 7 17l-3 3 3-3-1-1 9-9"/><path d="m4 20 2-2"/><path d="M15 3l6 6"/>`},
+};
+const svg = (cat, s=16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" ${S}>${CATS[cat].i}</svg>`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const displayArea = a => a.replace(/ \(area unconfirmed\)/, '').replace('Downtown waterfront','Downtown (waterfront)').replace('Port Gellhorn south','Port Gellhorn');
+
+const $ = id => document.getElementById(id);
+const state = { cats:new Set(), q:'', sel:null };
+let stores = [], markers = {}, map, W, H;
+
+fetch('stores.json').then(r => r.json()).then(init);
+
+function init(data){
+  W = data.map.width; H = data.map.height;
+  stores = data.stores;
+  const bounds = [[-H,0],[0,W]];
+  map = L.map('map', {crs:L.CRS.Simple, minZoom:-3, maxZoom:1.5, zoomSnap:.25, zoomControl:false,
+    maxBounds:[[-H-400,-400],[400,W+400]], maxBoundsViscosity:.8, attributionControl:true});
+  L.imageOverlay(data.map.src, bounds).addTo(map);
+  map.attributionControl.setPrefix('').addAttribution('Map: Grand Theft Auto VI, © Rockstar Games');
+  map.fitBounds(bounds);
+
+  stores.forEach(s => {
+    const m = L.marker([-s.y, s.x], {icon: pinIcon(s, false), title: s.name, riseOnHover:true, keyboard:true});
+    m.on('click', () => select(s.id, false));
+    m.bindPopup(() => popup(s), {offset:[0,-8], autoPanPadding:[24,24], maxWidth:280});
+    m.on('popupclose', () => { if (state.sel === s.id) { state.sel = null; m.setIcon(pinIcon(s,false)); renderList(); syncURL(); } });
+    markers[s.id] = m;
+  });
+
+  buildChips();
+  const c = P.get('cat'); if (c && CATS[c]) state.cats.add(c);
+  if (P.get('q')) { state.q = P.get('q'); $('q').value = state.q; }
+  apply();
+  if (P.get('store') && markers[P.get('store')]) select(P.get('store'), true);
+  else if (!P.get('view') || P.get('view') === 'vc') map.setView([-1950, 2000], -1.5);
+
+  $('q').addEventListener('input', e => { state.q = e.target.value.trim(); apply(); });
+  $('clear').onclick = () => { $('q').value=''; state.q=''; apply(); $('q').focus(); };
+  $('zin').onclick = () => map.zoomIn(.75);
+  $('zout').onclick = () => map.zoomOut(.75);
+  $('zall').onclick = () => map.flyToBounds(bounds, {duration:.6});
+  $('zvc').onclick = () => map.flyTo([-1950, 2000], -1, {duration:.6});
+  $('handle').onclick = () => { const p=$('panel'); p.classList.toggle('max'); p.classList.remove('min'); };
+  map.on('dragstart', () => { if (innerWidth <= 760) { $('panel').classList.add('min'); $('panel').classList.remove('max'); } });
+  $('q').addEventListener('focus', () => { if (innerWidth <= 760) { $('panel').classList.add('max'); $('panel').classList.remove('min'); } });
+}
+
+function pinIcon(s, sel){
+  return L.divIcon({className:'', iconSize:[30,30], iconAnchor:[15,15], popupAnchor:[0,-10],
+    html:`<div class="pin${s.confidence==='county'?' low':''}${sel?' sel':''}" style="--c:${CATS[s.category].c}">${svg(s.category,15)}</div>`});
+}
+
+function popup(s){
+  const cat = CATS[s.category];
+  const low = s.confidence === 'county';
+  const ue = /Ultimate Edition/.test(s.note);
+  const note = s.note.replace(/,?\s*Ultimate Edition only/,'').trim();
+  return `<div class="pp" style="--c:${cat.c}">
+    <div class="cat">${svg(s.category,13)} ${esc(s.category)}</div>
+    <h3>${esc(s.name)}</h3>
+    <div class="ar">${esc(displayArea(s.area))}${low ? ', area not confirmed yet' : ''}</div>
+    ${note ? `<div class="nt">${esc(note)}</div>` : ''}
+    ${ue ? `<div class="nt"><span class="tag ue">Ultimate Edition only</span></div>` : ''}
+    <div class="cf">${low
+      ? '<span class="tag warn">Best guess</span><span>No guide lists the exact area yet. We will update this pin.</span>'
+      : 'Pin marks the neighborhood. The storefront is close by.'}</div>
+    <div class="acts">
+      <button class="pbtn primary" onclick="window.__zoomTo('${s.id}')">Zoom in</button>
+      <button class="pbtn" onclick="window.__share('${s.id}')"><svg width="14" height="14" viewBox="0 0 24 24" ${S}><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>Copy link</button>
+    </div></div>`;
+}
+
+function buildChips(){
+  const counts = {}; stores.forEach(s => counts[s.category] = (counts[s.category]||0)+1);
+  let h = `<button class="chip all" data-c="" aria-pressed="true">All <span class="n">${stores.length}</span></button>`;
+  for (const k in CATS) h += `<button class="chip" data-c="${esc(k)}" style="--c:${CATS[k].c}" aria-pressed="false"><span class="dot"></span>${esc(k)} <span class="n">${counts[k]||0}</span></button>`;
+  $('chips').innerHTML = h;
+  $('chips').onclick = e => {
+    const b = e.target.closest('.chip'); if (!b) return;
+    const c = b.dataset.c;
+    if (!c) state.cats.clear();
+    else state.cats.has(c) ? state.cats.delete(c) : state.cats.add(c);
+    apply();
+  };
+}
+
+function visible(s){
+  if (state.cats.size && !state.cats.has(s.category)) return false;
+  if (!state.q) return true;
+  const q = state.q.toLowerCase();
+  return (s.name + ' ' + s.area + ' ' + s.category + ' ' + s.note).toLowerCase().includes(q);
+}
+
+function apply(){
+  $('clear').style.display = state.q ? 'block' : 'none';
+  document.querySelectorAll('.chip').forEach(b => {
+    const c = b.dataset.c;
+    b.setAttribute('aria-pressed', c ? String(state.cats.has(c)) : String(state.cats.size === 0));
+  });
+  stores.forEach(s => { const m = markers[s.id]; visible(s) ? m.addTo(map) : m.remove(); });
+  renderList(); syncURL();
+}
+
+function renderList(){
+  const v = stores.filter(visible);
+  $('count').innerHTML = `<b>${v.length}</b> of ${stores.length} places`;
+  if (!v.length) { $('list').innerHTML = `<div class="empty">No stores match. Try another word or clear the filters.</div>`; return; }
+  const groups = {};
+  v.forEach(s => (groups[displayArea(s.area)] ||= []).push(s));
+  const order = Object.keys(groups).sort((a,b) => (a==='Vice City') - (b==='Vice City') || (a==='Kelly County') - (b==='Kelly County') || a.localeCompare(b));
+  $('list').innerHTML = order.map(g => `<div class="group">${esc(g === 'Vice City' || g === 'Kelly County' ? g + ', area unconfirmed' : g)} · ${groups[g].length}</div>` +
+    groups[g].map(s => `<button class="row${state.sel===s.id?' active':''}" data-id="${s.id}" style="--c:${CATS[s.category].c}">
+      <span class="ic">${svg(s.category,15)}</span>
+      <span class="t"><div class="nm">${esc(s.name)}</div><div class="ar">${esc(s.category)}</div></span>
+      ${s.confidence==='county' ? '<span class="tag warn">Guess</span>' : ''}${/Ultimate/.test(s.note) ? '<span class="tag ue">UE</span>' : ''}
+    </button>`).join('')).join('');
+}
+$('list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) select(r.dataset.id, true); });
+
+function select(id, fly){
+  if (state.sel && markers[state.sel]) markers[state.sel].setIcon(pinIcon(byId(state.sel), false));
+  state.sel = id;
+  const s = byId(id), m = markers[id];
+  if (!m._map) m.addTo(map);
+  m.setIcon(pinIcon(s, true));
+  const open = () => m.openPopup();
+  if (fly) { map.flyTo([-s.y, s.x], Math.max(map.getZoom(), 0), {duration:.6}); map.once('moveend', open); } else open();
+  if (innerWidth <= 760) { $('panel').classList.add('min'); $('panel').classList.remove('max'); }
+  renderList(); syncURL();
+  const row = document.querySelector(`.row[data-id="${id}"]`); if (row && innerWidth > 760) row.scrollIntoView({block:'nearest'});
+  try { parent.postMessage({type:'gtamap:select', id, name:s.name}, '*'); } catch(_){}
+}
+const byId = id => stores.find(s => s.id === id);
+
+function syncURL(){
+  const u = new URLSearchParams(location.search);
+  ['store','cat','q'].forEach(k => u.delete(k));
+  if (state.sel) u.set('store', state.sel);
+  if (state.cats.size === 1) u.set('cat', [...state.cats][0]);
+  if (state.q) u.set('q', state.q);
+  const qs = u.toString();
+  history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
+}
+
+window.__zoomTo = id => { const s = byId(id); map.flyTo([-s.y, s.x], 1, {duration:.6}); };
+window.__share = id => {
+  // When embedded, the host page can pass ?share=<its own URL> so copied links point to games.gg
+  const base = P.get('share') || (location.origin + location.pathname);
+  const url = base + (base.includes('?') ? '&' : '?') + 'store=' + id;
+  const done = () => { const t=$('toast'); t.classList.add('on'); setTimeout(()=>t.classList.remove('on'), 1600); };
+  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(done).catch(() => { prompt('Copy this link', url); });
+};
+})();
+</script>
+</body>
+</html>
