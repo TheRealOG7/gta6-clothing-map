@@ -225,7 +225,8 @@ function init(data){
   stores.forEach(s => {
     const m = L.marker([-s.y, s.x], {icon: pinIcon(s, false), title: s.name, riseOnHover:true, keyboard:true});
     m.on('click', () => select(s.id, false));
-    m.bindPopup(() => popup(s), {offset:[0,-8], autoPanPadding:[24,24], maxWidth:280});
+    m.bindPopup(() => popup(s), {offset:[0,-8], autoPanPaddingTopLeft:[16,16], maxWidth:280,
+      autoPanPaddingBottomRight:[16, innerWidth <= 760 ? 170 : 16]});
     m.on('popupclose', () => { if (state.sel === s.id) { state.sel = null; m.setIcon(pinIcon(s,false)); renderList(); syncURL(); } });
     markers[s.id] = m;
   });
@@ -334,8 +335,14 @@ function select(id, fly){
   if (!m._map) m.addTo(map);
   m.setIcon(pinIcon(s, true));
   const open = () => m.openPopup();
-  if (fly) { map.flyTo([-s.y, s.x], Math.max(map.getZoom(), 0), {duration:.6}); map.once('moveend', open); } else open();
-  if (innerWidth <= 760) { $('panel').classList.add('min'); $('panel').classList.remove('max'); }
+  const mobile = innerWidth <= 760;
+  if (mobile) { $('panel').classList.add('min'); $('panel').classList.remove('max'); }
+  if (fly) {
+    const z = Math.max(map.getZoom(), 0);
+    // On phones, keep the pin above the bottom sheet with room for the popup above it
+    const target = mobile ? map.unproject(map.project([-s.y, s.x], z).add([0, -40]), z) : [-s.y, s.x];
+    map.flyTo(target, z, {duration:.6}); map.once('moveend', open);
+  } else open();
   renderList(); syncURL();
   const row = document.querySelector(`.row[data-id="${id}"]`); if (row && innerWidth > 760) row.scrollIntoView({block:'nearest'});
   try { parent.postMessage({type:'gtamap:select', id, name:s.name}, '*'); } catch(_){}
