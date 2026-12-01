@@ -176,6 +176,25 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
   border:1px solid var(--border);padding:8px 14px;border-radius:var(--r-lg);font-weight:500;transition:.2s;pointer-events:none;box-shadow:var(--shadow)}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .handle{display:none}
+/* Price, saved and sort controls */
+.frow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted-fg)}
+.frow .sp{flex:1}
+.seg{display:inline-flex;border:1px solid var(--border);border-radius:9999px;background:var(--card);padding:2px;gap:2px}
+.seg button{height:26px;min-width:34px;padding:0 9px;border:0;border-radius:9999px;background:none;font:500 12px/1 Inter;color:var(--muted-fg);cursor:pointer}
+.seg button:hover{color:var(--foreground)}
+.seg button[aria-pressed="true"]{background:var(--popover);color:var(--foreground);box-shadow:inset 0 0 0 1px var(--primary)}
+.meta .seg button{height:24px;font-size:11px}
+.tbtn svg.star{color:var(--warning)}
+.tbtn .n{font:500 11px/1 "JetBrains Mono",monospace;color:var(--muted-fg)}
+.row .nm .sv{display:inline-block;vertical-align:-1px;margin-left:5px;color:var(--warning)}
+.pbtn.ico{flex:none!important;width:40px;padding:0;justify-content:center}
+.pbtn.ico.on{color:var(--warning);border-color:var(--warning)}
+.pp .tier{font:500 12px "JetBrains Mono",monospace;color:var(--muted-fg);margin-left:6px}
+/* "You are here" spot for nearest-store sorting */
+.you{width:22px;height:22px;border-radius:50%;background:#fff;border:5px solid var(--primary);box-shadow:0 0 0 6px rgba(35,219,140,.3),0 2px 8px rgba(0,0,0,.6);cursor:grab}
+.picking,.picking .leaflet-interactive{cursor:crosshair!important}
+/* Phone store details: a bottom sheet instead of a small map bubble */
+.sheet{display:none}
 
 /* Mobile and narrow iframes: map on top, panel becomes a bottom sheet */
 @media (max-width:760px){
@@ -193,6 +212,18 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
   .chips::-webkit-scrollbar{display:none}
   .chip{flex:none}
   .foot{display:none}
+  .frow{overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}
+  .frow::-webkit-scrollbar{display:none}
+  .frow>*{flex:none}
+  .sheet{display:block;position:fixed;left:0;right:0;bottom:0;max-height:62%;overflow:auto;z-index:1100;background:var(--popover);
+    border-top:1px solid var(--border);border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.5);
+    padding:8px 16px 0;transform:translateY(0);transition:transform .25s}
+  .sheet .pp .acts{position:sticky;bottom:0;background:var(--popover);margin:12px -16px 0;padding:10px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+  .sheet[hidden]{display:block;transform:translateY(105%);visibility:hidden;transition:transform .25s,visibility 0s .25s}
+  .sheet .grab{width:40px;height:4px;border-radius:2px;background:var(--input);margin:0 auto 8px}
+  .sheet .sx{position:absolute;right:8px;top:8px;width:40px;height:40px;border:0;background:none;color:var(--muted-fg);font-size:16px;cursor:pointer;border-radius:var(--r-md)}
+  .sheet .pp .its{max-height:none;overflow:visible;margin-right:0;padding-right:0}
+  .sheet .pp h3{padding-right:36px}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -213,6 +244,17 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
         <button class="clear" id="clear" aria-label="Clear search">✕</button>
       </div>
       <div class="chips" id="chips" role="toolbar" aria-label="Filter by store type"></div>
+      <div class="frow">
+        <span>Price</span>
+        <div class="seg" id="tiers" role="group" aria-label="Filter by price">
+          <button data-t="0" aria-pressed="true">Any</button>
+          <button data-t="1" aria-pressed="false" title="Budget: most items under $75">$</button>
+          <button data-t="2" aria-pressed="false" title="Mid: most items $75 to $400">$$</button>
+          <button data-t="3" aria-pressed="false" title="Luxury: most items over $400">$$$</button>
+        </div>
+        <span class="sp"></span>
+        <button class="tbtn" id="savedf" aria-pressed="false"><svg class="star" width="13" height="13" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>Saved <span class="n" id="savedn">0</span></button>
+      </div>
       <div class="prog">
         <div class="top">
           <span><b id="pn">0</b> of <b id="pt">0</b> visited</span><span class="sp"></span>
@@ -222,9 +264,9 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
         <div class="bar" role="progressbar" aria-label="Stores visited" aria-valuemin="0" id="pbarw"><i id="pbar"></i></div>
       </div>
     </div>
-    <div class="meta"><span id="count"></span><span>Sorted by area</span></div>
+    <div class="meta"><span id="count"></span><div class="seg" role="group" aria-label="Sort stores"><button id="sarea" aria-pressed="true">By area</button><button id="snear" aria-pressed="false">Nearest to me</button></div></div>
     <div class="list" id="list"></div>
-    <div class="foot">Map art: Grand Theft Auto VI, © Rockstar Games. Store list compiled by GAMES.GG from public guides. Pins show the neighborhood, not the exact storefront. Your visited stores are saved in this browser.</div>
+    <div class="foot">Map art: Grand Theft Auto VI, © Rockstar Games. Store list compiled by GAMES.GG from public guides. Pins show the neighborhood, not the exact storefront. Your visited and saved stores stay in this browser.</div>
   </aside>
   <main class="mapwrap">
     <div id="map" aria-label="Map of Leonida"></div>
@@ -236,6 +278,7 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
     </div>
     <div class="toast" id="toast">Link copied</div>
   </main>
+  <div class="sheet" id="sheet" hidden role="dialog" aria-label="Store details"><div class="grab"></div><button class="sx" id="sheetx" aria-label="Close">✕</button><div id="sheetc"></div></div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -263,7 +306,11 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const displayArea = a => a.replace(/ \(area unconfirmed\)/, '').replace('Downtown waterfront','Downtown (waterfront)').replace('Port Gellhorn south','Port Gellhorn');
 
 const $ = id => document.getElementById(id);
-const state = { cats:new Set(), q:'', sel:null, hide:false };
+const state = { cats:new Set(), q:'', sel:null, hide:false, tier:0, saved:false, near:null, picking:false };
+const isMobile = () => innerWidth <= 760;
+const STAR = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+const STAR_O = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg>';
+const TIER = ['', '$', '$$', '$$$'];
 const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
 const SHARE = `<svg width="14" height="14" viewBox="0 0 24 24" ${S}><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>`;
 // Visited stores live in this browser only (no account needed)
@@ -271,6 +318,12 @@ const KEY = 'gtamap:visited:v1';
 let visited = new Set();
 try { visited = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch(_){}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...visited])); } catch(_){} };
+// Saved (starred) stores, also only in this browser
+const SKEY = 'gtamap:saved:v1';
+let saved = new Set();
+try { saved = new Set(JSON.parse(localStorage.getItem(SKEY) || '[]')); } catch(_){}
+const saveSaved = () => { try { localStorage.setItem(SKEY, JSON.stringify([...saved])); } catch(_){} };
+let you = null;
 let stores = [], markers = {}, map, W, H, tips = [];
 
 fetch('stores.json', {cache:'no-cache'}).then(r => r.json()).then(init);
@@ -278,6 +331,10 @@ fetch('stores.json', {cache:'no-cache'}).then(r => r.json()).then(init);
 function init(data){
   W = data.map.width; H = data.map.height;
   stores = data.stores; tips = data.tips || [];
+  // Price level from the middle price of what a store sells
+  const num = p => { const m = String(p || '').match(/\d[\d,]*(\.\d+)?/); return m ? +m[0].replace(/,/g, '') : null; };
+  stores.forEach(s => { const ps = (s.items || []).map(i => num(i.price)).filter(x => x != null).sort((a, b) => a - b);
+    const med = ps.length ? ps[ps.length >> 1] : null; s.tier = med == null ? 0 : med < 75 ? 1 : med < 400 ? 2 : 3; });
   const bounds = [[-H,0],[0,W]];
   map = L.map('map', {crs:L.CRS.Simple, minZoom:-3, maxZoom:1.5, zoomSnap:.25, zoomControl:false,
     maxBounds:[[-H-400,-400],[400,W+400]], maxBoundsViscosity:.8, attributionControl:true});
@@ -290,10 +347,12 @@ function init(data){
 
   stores.forEach(s => {
     const m = L.marker([-s.y, s.x], {icon: pinIcon(s, false), title: s.name, riseOnHover:true, keyboard:true});
-    m.on('click', () => select(s.id, false));
-    m.bindPopup(() => popup(s), {offset:[0,-8], autoPanPaddingTopLeft:[16,16], maxWidth:320, minWidth:260,
-      autoPanPaddingBottomRight:[16, innerWidth <= 760 ? 170 : 16]});
-    m.on('popupclose', () => { if (state.sel === s.id) { state.sel = null; m.setIcon(pinIcon(s,false)); renderList(); syncURL(); } });
+    m.bindPopup(() => popup(s), {offset:[0,-8], autoPanPaddingTopLeft:[16,16], maxWidth:320, minWidth:260, autoPanPaddingBottomRight:[16,16]});
+    // We open details ourselves: a map bubble on desktop, a bottom sheet on phones
+    m.off('click', m._openPopup).off('keypress', m._onKeyPress);
+    m.on('click', () => { if (state.picking) return setNear(m.getLatLng()); select(s.id, isMobile()); });
+    m.on('keypress', e => { if (e.originalEvent.key === 'Enter') select(s.id, false); });
+    m.on('popupclose', () => { if (state.sel === s.id) deselect(); });
     markers[s.id] = m;
   });
 
@@ -312,6 +371,16 @@ function init(data){
     const n = stores.filter(s => visited.has(s.id)).length;
     share('GTA 6 Clothing Store Map', n ? `I've visited ${n} of ${stores.length} clothing stores in GTA 6. Track yours on the GAMES.GG map:` : 'Every GTA 6 clothing store, barber and tattoo studio on one map:', shareURL());
   };
+  $('tiers').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.tier = +b.dataset.t; apply(); fitVisible(); };
+  $('savedf').onclick = () => { state.saved = !state.saved; apply(); if (state.saved) fitVisible(); };
+  $('snear').onclick = () => { if (state.near) return fitNear(); state.picking = true; map.getContainer().classList.add('picking'); sortBtns();
+    if (isMobile()) { $('panel').classList.add('min'); $('panel').classList.remove('max'); }
+    toast('Tap the map where you are in the game', 4000); };
+  $('sarea').onclick = () => { state.near = null; state.picking = false; map.getContainer().classList.remove('picking'); if (you) { you.remove(); you = null; } sortBtns(); renderList(); };
+  map.on('click', e => { if (state.picking) return setNear(e.latlng); if (isMobile() && state.sel) deselect(); });
+  $('sheetx').onclick = () => deselect();
+  document.addEventListener('keydown', e => { if (e.key !== 'Escape') return;
+    if (state.picking) { state.picking = false; map.getContainer().classList.remove('picking'); sortBtns(); } else deselect(); });
   $('zin').onclick = () => map.zoomIn(.75);
   $('zout').onclick = () => map.zoomOut(.75);
   $('zall').onclick = () => map.flyToBounds(bounds, {duration:.6});
@@ -333,7 +402,7 @@ function popup(s){
   return `<div class="pp" style="--c:${cat.c}">
     <div class="cat">${svg(s.category,13)} ${esc(s.category)}</div>
     <h3>${esc(s.name)}</h3>
-    <div class="ar">${esc(displayArea(s.area))}</div>
+    <div class="ar">${esc(displayArea(s.area))}${s.tier ? `<span class="tier" title="Price level">${TIER[s.tier]}</span>` : ''}</div>
     ${note ? `<div class="nt">${esc(note)}</div>` : ''}
     ${ue ? `<div class="nt"><span class="tag ue">Ultimate Edition only</span></div>` : ''}
     ${sells(s)}
@@ -342,6 +411,7 @@ function popup(s){
       ${visited.has(s.id)
         ? `<button class="pbtn on" onclick="event.stopPropagation();setTimeout(()=>window.__toggle('${s.id}'))">${CHECK}Visited</button>`
         : `<button class="pbtn primary" onclick="event.stopPropagation();setTimeout(()=>window.__toggle('${s.id}'))">Mark visited</button>`}
+      <button class="pbtn ico${saved.has(s.id) ? ' on' : ''}" aria-pressed="${saved.has(s.id)}" aria-label="${saved.has(s.id) ? 'Remove from saved' : 'Save store'}" title="${saved.has(s.id) ? 'Saved' : 'Save'}" onclick="event.stopPropagation();setTimeout(()=>window.__save('${s.id}'))">${saved.has(s.id) ? STAR : STAR_O}</button>
       <button class="pbtn" onclick="window.__share('${s.id}')">${SHARE}Share</button>
     </div></div>`;
 }
@@ -363,6 +433,8 @@ function buildChips(){
 function visible(s){
   if (state.cats.size && !state.cats.has(s.category)) return false;
   if (state.hide && visited.has(s.id) && s.id !== state.sel) return false;
+  if (state.tier && s.tier !== state.tier) return false;
+  if (state.saved && !saved.has(s.id) && s.id !== state.sel) return false;
   if (!state.q) return true;
   const q = state.q.toLowerCase();
   return wordRe(q).test(hay(s));
@@ -374,6 +446,8 @@ function apply(){
     const c = b.dataset.c;
     b.setAttribute('aria-pressed', c ? String(state.cats.has(c)) : String(state.cats.size === 0));
   });
+  $('tiers').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.t === state.tier)));
+  $('savedf').setAttribute('aria-pressed', String(state.saved)); $('savedn').textContent = saved.size;
   stores.forEach(s => { const m = markers[s.id]; visible(s) ? m.addTo(map) : m.remove(); });
   renderList(); syncURL(); updateProg();
 }
@@ -421,15 +495,16 @@ function renderList(){
   const tip = ql.length > 2 ? tips.find(x => x.k.some(k => ql.includes(k) || k.includes(ql))) : null;
   const tipHtml = tip ? `<div class="tip">${esc(tip.t)}</div>` : '';
   $('count').innerHTML = `<b>${v.length}</b> of ${stores.length} places`;
-  if (!v.length) { $('list').innerHTML = tipHtml + (tip ? '' : `<div class="empty">${state.hide && visited.size ? 'You have visited every store here. Nice.' : 'No stores match. Try another word or clear the filters.'}</div>`); return; }
-  const groups = {};
-  v.forEach(s => (groups[displayArea(s.area)] ||= []).push(s));
-  const order = Object.keys(groups).sort((a,b) => (a==='Vice City') - (b==='Vice City') || (a==='Kelly County') - (b==='Kelly County') || a.localeCompare(b));
+  if (!v.length) { $('list').innerHTML = tipHtml + (tip ? '' : `<div class="empty">${state.saved && !saved.size ? 'No saved stores yet. Open a store and tap the star to save it.' : state.hide && visited.size ? 'You have visited every store here. Nice.' : 'No stores match. Try another word or clear the filters.'}</div>`); return; }
+  let groups = {}, order;
+  if (state.near) { groups = {'Closest to your spot': [...v].sort(byDist)}; order = ['Closest to your spot']; }
+  else { v.forEach(s => (groups[displayArea(s.area)] ||= []).push(s));
+    order = Object.keys(groups).sort((a,b) => (a==='Vice City') - (b==='Vice City') || (a==='Kelly County') - (b==='Kelly County') || a.localeCompare(b)); }
   $('list').innerHTML = tipHtml + order.map(g => `<div class="group">${esc(g)} · ${groups[g].length}</div>` +
     groups[g].map(s => { const d = visited.has(s.id); return `<div class="row${state.sel===s.id?' active':''}${d?' done':''}" style="--c:${CATS[s.category].c}">
       <button class="go" data-id="${s.id}">
         <span class="ic">${svg(s.category,15)}</span>
-        <span class="t"><div class="nm">${esc(s.name)}</div><div class="ar">${itemHit(s) ? `<span class="hitm">Sells ${esc(itemHit(s))}</span>` : esc(s.category)}</div></span>
+        <span class="t"><div class="nm">${esc(s.name)}${saved.has(s.id) ? '<span class="sv" aria-label="Saved"><svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span>' : ''}</div><div class="ar">${itemHit(s) ? `<span class="hitm">Sells ${esc(itemHit(s))}</span>` : state.near ? esc(displayArea(s.area)) : esc(s.category)}${s.tier ? ' · ' + TIER[s.tier] : ''}</div></span>
         ${/Ultimate/.test(s.note) ? '<span class="tag ue">UE</span>' : ''}
       </button>
       <button class="chk" data-v="${s.id}" aria-pressed="${d}" aria-label="${d?'Unmark':'Mark'} ${esc(s.name)} as visited" title="${d?'Visited':'Mark visited'}"><span>${d?CHECK:''}</span></button>
@@ -446,13 +521,13 @@ function select(id, fly){
   const s = byId(id), m = markers[id];
   if (!m._map) m.addTo(map);
   m.setIcon(pinIcon(s, true));
-  const open = () => m.openPopup();
-  const mobile = innerWidth <= 760;
-  if (mobile) { $('panel').classList.add('min'); $('panel').classList.remove('max'); }
+  const mobile = isMobile();
+  if (mobile) { $('panel').classList.add('min'); $('panel').classList.remove('max'); showSheet(s); }
+  const open = () => { if (!mobile && state.sel === id) m.openPopup(); };
   if (fly) {
-    const z = Math.max(map.getZoom(), 0);
-    // On phones, keep the pin above the bottom sheet with room for the popup above it
-    const target = mobile ? map.unproject(map.project([-s.y, s.x], z).add([0, -40]), z) : [-s.y, s.x];
+    const z = Math.max(map.getZoom(), mobile ? -0.5 : 0);
+    // On phones, keep the pin in the open map area above the details sheet
+    const target = mobile ? map.unproject(map.project([-s.y, s.x], z).add([0, map.getSize().y * 0.3]), z) : [-s.y, s.x];
     map.flyTo(target, z, {duration:.6}); map.once('moveend', open);
   } else open();
   renderList(); syncURL();
@@ -460,6 +535,41 @@ function select(id, fly){
   try { parent.postMessage({type:'gtamap:select', id, name:s.name}, '*'); } catch(_){}
 }
 const byId = id => stores.find(s => s.id === id);
+function showSheet(s){ $('sheetc').innerHTML = popup(s); $('sheet').hidden = false; $('sheet').scrollTop = 0; }
+// Redraw the open details (bubble or sheet) after visited, saved or "more" changes
+function refresh(id){
+  const s = byId(id);
+  if (!$('sheet').hidden && state.sel === id) $('sheetc').innerHTML = popup(s);
+  const pu = markers[id].getPopup(); if (pu && pu.isOpen()) pu.setContent(popup(s));
+}
+function deselect(){
+  const id = state.sel; if (!id) return;
+  state.sel = null; state.more = null;
+  markers[id].setIcon(pinIcon(byId(id), false)); markers[id].closePopup();
+  $('sheet').hidden = true; apply();
+}
+// Nearest-store sorting from a spot the player taps
+const byDist = (a, b) => (a.x - state.near.x) ** 2 + (a.y - state.near.y) ** 2 - ((b.x - state.near.x) ** 2 + (b.y - state.near.y) ** 2);
+const sortBtns = () => { $('snear').setAttribute('aria-pressed', String(!!(state.near || state.picking))); $('sarea').setAttribute('aria-pressed', String(!state.near && !state.picking)); };
+function setNear(ll){
+  state.picking = false; map.getContainer().classList.remove('picking');
+  state.near = {x: ll.lng, y: -ll.lat};
+  if (!you) {
+    you = L.marker(ll, {icon: L.divIcon({className:'', iconSize:[22,22], iconAnchor:[11,11], html:'<div class="you"></div>'}),
+      draggable:true, zIndexOffset:1000, keyboard:false, title:'Your spot (drag to move)'}).addTo(map);
+    you.on('dragend', () => { const p = you.getLatLng(); state.near = {x: p.lng, y: -p.lat}; renderList(); });
+  } else you.setLatLng(ll);
+  sortBtns(); renderList(); $('list').scrollTop = 0; fitNear();
+  if (isMobile()) $('panel').classList.remove('min', 'max');
+  toast('Sorted by closest. Drag the dot to move it.');
+}
+function fitNear(){
+  if (!state.near) return;
+  const v = stores.filter(visible).sort(byDist).slice(0, 3);
+  const pts = [[-state.near.y, state.near.x], ...v.map(s => [-s.y, s.x])];
+  const pad = isMobile() ? {paddingTopLeft:[24,24], paddingBottomRight:[24, innerHeight*0.5]} : {padding:[60,60]};
+  map.flyToBounds(L.latLngBounds(pts), {...pad, maxZoom:0, duration:.6});
+}
 
 function syncURL(){
   const u = new URLSearchParams(location.search);
@@ -471,7 +581,7 @@ function syncURL(){
   history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
 }
 
-const toast = msg => { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 1800); };
+const toast = (msg, ms = 1800) => { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), ms); };
 // When embedded, the host page can pass ?share=<its own URL> so shared links point to games.gg
 const shareURL = id => { const base = P.get('share') || (location.origin + location.pathname); return id ? base + (base.includes('?') ? '&' : '?') + 'store=' + id : base; };
 async function share(title, text, url){
@@ -483,12 +593,19 @@ async function share(title, text, url){
   catch(_) { try { prompt('Copy this link', url); } catch(__) { toast('Could not copy. Link: ' + url); } }
 }
 window.__share = id => { const s = byId(id); share(s.name + ' | GTA 6', `${s.name} in ${displayArea(s.area)}, GTA 6. Find it on the GAMES.GG clothing store map:`, shareURL(id)); };
-window.__more = id => { state.more = id; const s = byId(id), pu = markers[id].getPopup(); if (pu && pu.isOpen()) pu.setContent(popup(s)); };
+window.__more = id => { state.more = id; refresh(id); };
+window.__save = id => {
+  const s = byId(id), on = !saved.has(id);
+  on ? saved.add(id) : saved.delete(id); saveSaved();
+  refresh(id); apply();
+  toast(on ? 'Saved. Tap Saved to see your list.' : 'Removed from saved');
+  try { parent.postMessage({type:'gtamap:saved', id, name:s.name, saved:on, total:saved.size}, '*'); } catch(_){}
+};
 window.__toggle = id => {
   const s = byId(id), on = !visited.has(id);
   on ? visited.add(id) : visited.delete(id); save();
   markers[id].setIcon(pinIcon(s, state.sel === id));
-  const pu = markers[id].getPopup(); if (pu && pu.isOpen()) pu.setContent(popup(s));
+  refresh(id);
   apply();
   if (on) toast(`Visited ${visited.size} of ${stores.length}`);
   try { parent.postMessage({type:'gtamap:visited', id, name:s.name, visited:on, total:visited.size}, '*'); } catch(_){}
