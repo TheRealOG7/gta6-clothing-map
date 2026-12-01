@@ -5,9 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>GTA 6 Clothing Store Map | GAMES.GG</title>
 <meta name="description" content="Every GTA 6 clothing store, barber, salon and tattoo studio on the Leonida map. Filter by type and find the closest place to change your look.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="GAMES.GG">
 <meta property="og:title" content="GTA 6 Clothing Store Map | GAMES.GG">
-<meta property="og:description" content="All 113 GTA 6 clothing stores, salons and tattoo studios on one map.">
-<meta property="og:image" content="og-thumb.jpg">
+<meta property="og:description" content="Every GTA 6 clothing store, barber and tattoo studio on one map. Tick off the ones you have visited.">
+<meta property="og:url" content="https://therealog7.github.io/gta6-clothing-map/">
+<meta property="og:image" content="https://therealog7.github.io/gta6-clothing-map/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="GAMES.GG GTA 6 Clothing Store Map">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="GTA 6 Clothing Store Map | GAMES.GG">
+<meta name="twitter:description" content="Every GTA 6 clothing store, barber and tattoo studio on one map.">
+<meta name="twitter:image" content="https://therealog7.github.io/gta6-clothing-map/og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -63,10 +73,28 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
 .meta b{color:var(--foreground);font-weight:600}
 .list{flex:1;overflow:auto;padding:0 8px 8px;min-height:0;scrollbar-width:thin}
 .group{font:600 11px/16px Inter;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-fg);padding:12px 8px 6px}
-.row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:8px;border:0;background:none;
-  border-radius:var(--r-lg);cursor:pointer;min-height:44px}
+.row{display:flex;align-items:center;border-radius:var(--r-lg)}
 .row:hover{background:var(--card)}
 .row.active{background:var(--popover)}
+.go{display:flex;gap:10px;align-items:center;flex:1;min-width:0;text-align:left;padding:8px;border:0;background:none;
+  border-radius:var(--r-lg);cursor:pointer;min-height:44px}
+.chk{width:40px;height:40px;flex:none;border:0;background:none;display:grid;place-items:center;cursor:pointer;border-radius:var(--r-md)}
+.chk span{width:22px;height:22px;border-radius:50%;border:2px solid var(--input);display:grid;place-items:center;color:var(--ink);transition:.15s}
+.chk:hover span{border-color:var(--primary)}
+.chk[aria-pressed="true"] span{background:var(--primary);border-color:var(--primary)}
+.row.done .nm{color:var(--muted-fg)}
+.row.done .ic{opacity:.45}
+/* Visited progress */
+.prog{display:flex;flex-direction:column;gap:8px}
+.prog .top{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--neutral-type)}
+.prog .top b{font:500 13px/1 "JetBrains Mono",monospace;color:var(--foreground)}
+.prog .sp{flex:1}
+.bar{height:6px;border-radius:9999px;background:var(--input);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--primary);border-radius:inherit;transition:width .3s}
+.tbtn{height:30px;padding:0 10px;border-radius:9999px;border:1px solid var(--border);background:var(--card);font-size:12px;font-weight:500;
+  color:var(--neutral-type);cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.tbtn:hover{border-color:var(--muted-fg)}
+.tbtn[aria-pressed="true"]{border-color:var(--primary);background:var(--popover);color:var(--foreground)}
 .row .ic{width:28px;height:28px;flex:none;border-radius:50%;display:grid;place-items:center;background:var(--c);color:#030712}
 .row .t{flex:1;min-width:0}
 .row .nm{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -90,6 +118,12 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
 /* Pins */
 .pin{width:30px;height:30px;border-radius:50%;background:var(--c);color:#030712;display:grid;place-items:center;
   border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);transition:transform .15s}
+.pin{position:relative}
+.pin.done{background:color-mix(in srgb,var(--c) 35%,#364153);border-color:rgba(255,255,255,.6)}
+.pin.done::after{content:"";position:absolute;right:-5px;top:-5px;width:14px;height:14px;border-radius:50%;border:1.5px solid #060D17;
+  background:#23DB8C url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23030712' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12l5 5 9-10'/%3E%3C/svg%3E") center/9px no-repeat}
+.z-far .pin.done::after{display:none}
+.z-mid .pin.done::after{width:11px;height:11px;right:-4px;top:-4px;background-size:7px}
 .pin.sel{transform:scale(1.3);box-shadow:0 0 0 4px rgba(35,219,140,.45),0 2px 8px rgba(0,0,0,.6)}
 .leaflet-marker-icon:hover .pin{transform:scale(1.15)}
 .leaflet-marker-icon{display:grid;place-items:center}
@@ -113,6 +147,8 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
 .pbtn{height:36px;padding:0 12px;border-radius:var(--r-lg);border:1px solid var(--border);background:var(--card);
   cursor:pointer;font-weight:600;font-size:13px;display:inline-flex;align-items:center;gap:6px}
 .pbtn.primary{background:var(--primary);color:var(--ink);border-color:transparent}
+.pbtn.on{color:var(--primary-type);border-color:var(--primary)}
+.pp .acts .pbtn{flex:1;justify-content:center}
 .leaflet-control-attribution{background:rgba(6,13,23,.7)!important;color:#99A1AF!important;font-size:10px}
 .leaflet-control-attribution a{color:#D1D5DC!important}
 .toast{position:absolute;left:50%;top:16px;transform:translate(-50%,-8px);opacity:0;z-index:600;background:var(--popover);
@@ -126,7 +162,7 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
   .mapwrap{flex:1}
   .panel{position:absolute;left:0;right:0;bottom:0;width:auto;height:46%;border-right:0;border-top:1px solid var(--border);
     border-radius:var(--r-xl) var(--r-xl) 0 0;box-shadow:0 -8px 24px rgba(0,0,0,.4);transition:height .25s;z-index:1001}
-  .panel.min{height:150px}
+  .panel.min{height:196px}
   .panel.max{height:88%}
   .handle{display:block;width:100%;height:20px;border:0;background:none;cursor:pointer;flex:none;position:relative}
   .handle::after{content:"";position:absolute;left:50%;top:8px;width:40px;height:4px;border-radius:2px;background:var(--input);transform:translateX(-50%)}
@@ -156,10 +192,18 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
         <button class="clear" id="clear" aria-label="Clear search">✕</button>
       </div>
       <div class="chips" id="chips" role="toolbar" aria-label="Filter by store type"></div>
+      <div class="prog">
+        <div class="top">
+          <span><b id="pn">0</b> of <b id="pt">0</b> visited</span><span class="sp"></span>
+          <button class="tbtn" id="hide" aria-pressed="false">Hide visited</button>
+          <button class="tbtn" id="pshare" aria-label="Share your progress"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>Share</button>
+        </div>
+        <div class="bar" role="progressbar" aria-label="Stores visited" aria-valuemin="0" id="pbarw"><i id="pbar"></i></div>
+      </div>
     </div>
     <div class="meta"><span id="count"></span><span>Sorted by area</span></div>
     <div class="list" id="list"></div>
-    <div class="foot">Map art: Grand Theft Auto VI, © Rockstar Games. Store list compiled by GAMES.GG from public guides. Pins show the neighborhood, not the exact storefront.</div>
+    <div class="foot">Map art: Grand Theft Auto VI, © Rockstar Games. Store list compiled by GAMES.GG from public guides. Pins show the neighborhood, not the exact storefront. Your visited stores are saved in this browser.</div>
   </aside>
   <main class="mapwrap">
     <div id="map" aria-label="Map of Leonida"></div>
@@ -179,24 +223,33 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
 const P = new URLSearchParams(location.search);
 if (P.get('theme') === 'light') document.documentElement.dataset.theme = 'light';
 
-// Category colours come from the Paper palette accents; icons are simple line glyphs.
+// Category colours come from the Paper palette accents. Glyphs follow the GTA 6 map legend:
+// shirt for clothing stores, sneaker for shoe stores, scissors for barbers and salons, heart with banner for tattoos.
 const S = 'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+const TEE = `<path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3c0 2-2 3-4 3S8 6 8 4z"/>`;
 const CATS = {
-  "Casual & Street":     {c:"#23DB8C", i:`<path d="M8 4 3 7l2 4 2-1v10h10V10l2 1 2-4-5-3c0 2-2 3-4 3S8 6 8 4z"/>`},
-  "Sportswear":          {c:"#4BD6EA", i:`<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>`},
-  "Formal":              {c:"#B48DF4", i:`<path d="M10 3h4l-1 3 2 11-3 4-3-4 2-11z"/>`},
-  "Souvenir & Swimwear": {c:"#F8CE5A", i:`<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>`},
-  "Thrift":              {c:"#F16D62", i:`<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/>`},
-  "Footwear":            {c:"#F0A045", i:`<path d="M2 18v-6l5-1 3-4 3 3 5 2 4 2v4z"/><path d="M2 15h20"/>`},
+  "Casual & Street":     {c:"#23DB8C", i:TEE},
+  "Sportswear":          {c:"#4BD6EA", i:TEE},
+  "Formal":              {c:"#B48DF4", i:`<path d="M8 3 3 6l2 5 2-1v11h10V10l2 1 2-5-5-3"/><path d="m8 3 4 5 4-5M12 8v13"/>`},
+  "Souvenir & Swimwear": {c:"#F8CE5A", i:TEE},
+  "Thrift":              {c:"#F16D62", i:TEE},
+  "Footwear":            {c:"#F0A045", i:`<path d="M2 8v10h20v-2c0-2-2-3-5-3.5L13 11l-2-4c-1 1-3 1.5-5 1.5S3 8 2 8z"/><path d="M2 15h20M11 10.5l-1.5 1.5M13.5 12l-1.5 1.5"/>`},
   "Hair & Beauty":       {c:"#F49E92", i:`<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.1 15.9M14.5 14.5 20 20M8.1 8.1 12 12"/>`},
-  "Tattoos":             {c:"#55AEE8", i:`<path d="m14 4 6 6M17 7 7 17l-3 3 3-3-1-1 9-9"/><path d="m4 20 2-2"/><path d="M15 3l6 6"/>`},
+  "Tattoos":             {c:"#55AEE8", i:`<path d="M12 20.5s-7.5-4.6-7.5-10.3A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.5 2.6c0 5.7-7.5 10.3-7.5 10.3z"/><path d="M1.5 11h21l-1.7 2.2 1.7 2.3h-21l1.7-2.3z" fill="currentColor" stroke-width="1"/>`},
 };
 const svg = (cat, s=16) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" ${S}>${CATS[cat].i}</svg>`;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const displayArea = a => a.replace(/ \(area unconfirmed\)/, '').replace('Downtown waterfront','Downtown (waterfront)').replace('Port Gellhorn south','Port Gellhorn');
 
 const $ = id => document.getElementById(id);
-const state = { cats:new Set(), q:'', sel:null };
+const state = { cats:new Set(), q:'', sel:null, hide:false };
+const CHECK = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>';
+const SHARE = `<svg width="14" height="14" viewBox="0 0 24 24" ${S}><path d="M12 3v12M7 8l5-5 5 5M5 14v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/></svg>`;
+// Visited stores live in this browser only (no account needed)
+const KEY = 'gtamap:visited:v1';
+let visited = new Set();
+try { visited = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch(_){}
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...visited])); } catch(_){} };
 let stores = [], markers = {}, map, W, H;
 
 fetch('stores.json').then(r => r.json()).then(init);
@@ -233,6 +286,11 @@ function init(data){
 
   $('q').addEventListener('input', e => { state.q = e.target.value.trim(); apply(); });
   $('clear').onclick = () => { $('q').value=''; state.q=''; apply(); $('q').focus(); };
+  $('hide').onclick = () => { state.hide = !state.hide; $('hide').setAttribute('aria-pressed', String(state.hide)); apply(); };
+  $('pshare').onclick = () => {
+    const n = stores.filter(s => visited.has(s.id)).length;
+    share('GTA 6 Clothing Store Map', n ? `I've visited ${n} of ${stores.length} clothing stores in GTA 6. Track yours on the GAMES.GG map:` : 'Every GTA 6 clothing store, barber and tattoo studio on one map:', shareURL());
+  };
   $('zin').onclick = () => map.zoomIn(.75);
   $('zout').onclick = () => map.zoomOut(.75);
   $('zall').onclick = () => map.flyToBounds(bounds, {duration:.6});
@@ -244,7 +302,7 @@ function init(data){
 
 function pinIcon(s, sel){
   return L.divIcon({className:'', iconSize:[30,30], iconAnchor:[15,15], popupAnchor:[0,-10],
-    html:`<div class="pin${sel?' sel':''}" style="--c:${CATS[s.category].c}">${svg(s.category,15)}</div>`});
+    html:`<div class="pin${sel?' sel':''}${visited.has(s.id)?' done':''}" style="--c:${CATS[s.category].c}">${svg(s.category,15)}</div>`});
 }
 
 function popup(s){
@@ -259,8 +317,10 @@ function popup(s){
     ${ue ? `<div class="nt"><span class="tag ue">Ultimate Edition only</span></div>` : ''}
     <div class="cf">Pin marks the neighborhood. The storefront is close by.</div>
     <div class="acts">
-      <button class="pbtn primary" onclick="window.__zoomTo('${s.id}')">Zoom in</button>
-      <button class="pbtn" onclick="window.__share('${s.id}')"><svg width="14" height="14" viewBox="0 0 24 24" ${S}><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>Copy link</button>
+      ${visited.has(s.id)
+        ? `<button class="pbtn on" onclick="event.stopPropagation();setTimeout(()=>window.__toggle('${s.id}'))">${CHECK}Visited</button>`
+        : `<button class="pbtn primary" onclick="event.stopPropagation();setTimeout(()=>window.__toggle('${s.id}'))">Mark visited</button>`}
+      <button class="pbtn" onclick="window.__share('${s.id}')">${SHARE}Share</button>
     </div></div>`;
 }
 
@@ -280,6 +340,7 @@ function buildChips(){
 
 function visible(s){
   if (state.cats.size && !state.cats.has(s.category)) return false;
+  if (state.hide && visited.has(s.id) && s.id !== state.sel) return false;
   if (!state.q) return true;
   const q = state.q.toLowerCase();
   return (s.name + ' ' + s.area + ' ' + s.category + ' ' + s.note).toLowerCase().includes(q);
@@ -292,7 +353,15 @@ function apply(){
     b.setAttribute('aria-pressed', c ? String(state.cats.has(c)) : String(state.cats.size === 0));
   });
   stores.forEach(s => { const m = markers[s.id]; visible(s) ? m.addTo(map) : m.remove(); });
-  renderList(); syncURL();
+  renderList(); syncURL(); updateProg();
+}
+
+function updateProg(){
+  const pool = stores.filter(s => !state.cats.size || state.cats.has(s.category));
+  const n = pool.filter(s => visited.has(s.id)).length;
+  $('pn').textContent = n; $('pt').textContent = pool.length;
+  $('pbar').style.width = (pool.length ? n / pool.length * 100 : 0) + '%';
+  $('pbarw').setAttribute('aria-valuenow', n); $('pbarw').setAttribute('aria-valuemax', pool.length);
 }
 
 function fitVisible(){
@@ -304,18 +373,24 @@ function fitVisible(){
 function renderList(){
   const v = stores.filter(visible);
   $('count').innerHTML = `<b>${v.length}</b> of ${stores.length} places`;
-  if (!v.length) { $('list').innerHTML = `<div class="empty">No stores match. Try another word or clear the filters.</div>`; return; }
+  if (!v.length) { $('list').innerHTML = `<div class="empty">${state.hide && visited.size ? 'You have visited every store here. Nice.' : 'No stores match. Try another word or clear the filters.'}</div>`; return; }
   const groups = {};
   v.forEach(s => (groups[displayArea(s.area)] ||= []).push(s));
   const order = Object.keys(groups).sort((a,b) => (a==='Vice City') - (b==='Vice City') || (a==='Kelly County') - (b==='Kelly County') || a.localeCompare(b));
   $('list').innerHTML = order.map(g => `<div class="group">${esc(g)} · ${groups[g].length}</div>` +
-    groups[g].map(s => `<button class="row${state.sel===s.id?' active':''}" data-id="${s.id}" style="--c:${CATS[s.category].c}">
-      <span class="ic">${svg(s.category,15)}</span>
-      <span class="t"><div class="nm">${esc(s.name)}</div><div class="ar">${esc(s.category)}</div></span>
-      ${/Ultimate/.test(s.note) ? '<span class="tag ue">UE</span>' : ''}
-    </button>`).join('')).join('');
+    groups[g].map(s => { const d = visited.has(s.id); return `<div class="row${state.sel===s.id?' active':''}${d?' done':''}" style="--c:${CATS[s.category].c}">
+      <button class="go" data-id="${s.id}">
+        <span class="ic">${svg(s.category,15)}</span>
+        <span class="t"><div class="nm">${esc(s.name)}</div><div class="ar">${esc(s.category)}</div></span>
+        ${/Ultimate/.test(s.note) ? '<span class="tag ue">UE</span>' : ''}
+      </button>
+      <button class="chk" data-v="${s.id}" aria-pressed="${d}" aria-label="${d?'Unmark':'Mark'} ${esc(s.name)} as visited" title="${d?'Visited':'Mark visited'}"><span>${d?CHECK:''}</span></button>
+    </div>`; }).join('')).join('');
 }
-$('list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) select(r.dataset.id, true); });
+$('list').addEventListener('click', e => {
+  const v = e.target.closest('.chk'); if (v) return window.__toggle(v.dataset.v);
+  const r = e.target.closest('.go'); if (r) select(r.dataset.id, true);
+});
 
 function select(id, fly){
   if (state.sel && markers[state.sel]) markers[state.sel].setIcon(pinIcon(byId(state.sel), false));
@@ -333,7 +408,7 @@ function select(id, fly){
     map.flyTo(target, z, {duration:.6}); map.once('moveend', open);
   } else open();
   renderList(); syncURL();
-  const row = document.querySelector(`.row[data-id="${id}"]`); if (row && innerWidth > 760) row.scrollIntoView({block:'nearest'});
+  const row = document.querySelector(`.go[data-id="${id}"]`); if (row && innerWidth > 760) row.scrollIntoView({block:'nearest'});
   try { parent.postMessage({type:'gtamap:select', id, name:s.name}, '*'); } catch(_){}
 }
 const byId = id => stores.find(s => s.id === id);
@@ -348,13 +423,26 @@ function syncURL(){
   history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
 }
 
-window.__zoomTo = id => { const s = byId(id); map.flyTo([-s.y, s.x], 1, {duration:.6}); };
-window.__share = id => {
-  // When embedded, the host page can pass ?share=<its own URL> so copied links point to games.gg
-  const base = P.get('share') || (location.origin + location.pathname);
-  const url = base + (base.includes('?') ? '&' : '?') + 'store=' + id;
-  const done = () => { const t=$('toast'); t.classList.add('on'); setTimeout(()=>t.classList.remove('on'), 1600); };
-  (navigator.clipboard ? navigator.clipboard.writeText(url) : Promise.reject()).then(done).catch(() => { prompt('Copy this link', url); });
+const toast = msg => { const el = $('toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toast.h); toast.h = setTimeout(() => el.classList.remove('on'), 1800); };
+// When embedded, the host page can pass ?share=<its own URL> so shared links point to games.gg
+const shareURL = id => { const base = P.get('share') || (location.origin + location.pathname); return id ? base + (base.includes('?') ? '&' : '?') + 'store=' + id : base; };
+async function share(title, text, url){
+  // Phones get the system share sheet (WhatsApp, Discord, etc.); desktops copy the link
+  if (navigator.share && matchMedia('(pointer:coarse)').matches) {
+    try { await navigator.share({title, text, url}); return; } catch(e){ if (e.name === 'AbortError') return; }
+  }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copied'); }
+  catch(_) { prompt('Copy this link', url); }
+}
+window.__share = id => { const s = byId(id); share(s.name + ' | GTA 6', `${s.name} in ${displayArea(s.area)}, GTA 6. Find it on the GAMES.GG clothing store map:`, shareURL(id)); };
+window.__toggle = id => {
+  const s = byId(id), on = !visited.has(id);
+  on ? visited.add(id) : visited.delete(id); save();
+  markers[id].setIcon(pinIcon(s, state.sel === id));
+  const pu = markers[id].getPopup(); if (pu && pu.isOpen()) pu.setContent(popup(s));
+  apply();
+  if (on) toast(`Visited ${visited.size} of ${stores.length}`);
+  try { parent.postMessage({type:'gtamap:visited', id, name:s.name, visited:on, total:visited.size}, '*'); } catch(_){}
 };
 })();
 </script>
