@@ -390,7 +390,8 @@ const PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor
 const srcLinks = list => { const seen = new Set(); return list.map(u => [/games\.gg/.test(u) ? 'GAMES.GG guide' : /youtu/.test(u) ? 'YouTube' : new URL(u).hostname.replace('www.',''), u])
   .filter(([l]) => !seen.has(l) && seen.add(l)).slice(0, 3).map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join(', '); };
 function sells(s){
-  const items = s.items || [], photos = items.filter(i => i.img), vids = s.videos || [];
+  // Stores with no item list still show what search tags say they sell
+  const items = (s.items && s.items.length) ? s.items : (s.tags || []).filter(w => !/^(piercings|hair dye|haircut|beard)$/.test(w)).map(w => ({name: w[0].toUpperCase() + w.slice(1)})), photos = items.filter(i => i.img), vids = s.videos || [];
   if (!items.length && !s.sells && !vids.length) return '';
   const q = (state.q || '').toLowerCase(), N = 10, open = state.more === s.id;
   const chips = items.filter(i => !i.img).map(i => `<span class="it${q && i.name.toLowerCase().includes(q) ? ' hit' : ''}"${i.who ? ` title="Seen on ${i.who}"` : ''}>${esc(i.name)}${i.price ? `<b>${esc(i.price)}</b>` : ''}${i.who ? `<i>${i.who[0]}</i>` : ''}</span>`);
