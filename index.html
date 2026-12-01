@@ -145,7 +145,7 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
 .pp .sells{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
 .pp .sh{font:600 11px/16px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-fg);margin-bottom:6px}
 .pp .sum{font-size:13px;color:var(--neutral-type);margin-bottom:8px}
-.pp .its{list-style:none;margin:0;padding:0 4px 0 0;max-height:180px;overflow:auto;scrollbar-width:thin}
+.pp .its{list-style:none;margin:0 -10px 0 0;padding:0 16px 0 0;max-height:180px;overflow:auto;scrollbar-width:thin}
 .pp .it{display:flex;align-items:baseline;gap:12px;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;line-height:18px;color:var(--neutral-type)}
 .pp .it:last-child{border-bottom:0}
 .pp .it span{flex:1;min-width:0}
@@ -159,9 +159,6 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
 .pp .ph img{width:92px;height:92px;object-fit:cover;border-radius:var(--r-lg);display:block;background:var(--card)}
 .pp .ph figcaption{font-size:11px;line-height:14px;color:var(--muted-fg);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp .more{background:none;border:0;padding:0 4px;font-size:12px;color:var(--primary-type);cursor:pointer;font-weight:600}
-.pp .vid{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--neutral-type);text-decoration:none}
-.pp .vid:hover{color:var(--foreground)}
-.pp .vid svg{color:var(--primary-type);flex:none}
 .pp .src{margin-top:6px;font-size:11px;color:var(--muted-fg)}
 .pp .src a{color:var(--muted-fg)}
 .tip{margin:8px 8px 4px;padding:10px 12px;border-radius:var(--r-lg);background:rgba(35,219,140,.08);border:1px solid rgba(35,219,140,.3);font-size:13px;color:var(--neutral-type)}
@@ -389,21 +386,18 @@ const itemHit = s => { if (!state.q) return ''; s.items ||= []; const q = state.
   if ((s.name + ' ' + s.area + ' ' + s.category).toLowerCase().includes(q)) return '';
   const r = wordRe(q); const i = s.items.find(i => r.test(i.name) || r.test(i.type || '')); if (i) return i.name;
   const g = (s.tags || []).find(w => r.test(w) || q.includes(w)); return g || ''; };
-const PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
 function sells(s){
   // Stores with no item list still show what search tags say they sell
-  const items = (s.items && s.items.length) ? s.items : (s.tags || []).filter(w => !/^(piercings|hair dye|haircut|beard)$/.test(w)).map(w => ({name: w[0].toUpperCase() + w.slice(1)})), photos = items.filter(i => i.img), vids = s.videos || [];
-  if (!items.length && !s.sells && !vids.length) return '';
+  const items = (s.items && s.items.length) ? s.items : (s.tags || []).filter(w => !/^(piercings|hair dye|haircut|beard)$/.test(w)).map(w => ({name: w[0].toUpperCase() + w.slice(1)})), photos = items.filter(i => i.img);
+  if (!items.length && !s.sells) return '';
   const q = (state.q || '').toLowerCase(), N = 10, open = state.more === s.id;
   const chips = items.filter(i => !i.img).map(i => `<li class="it${q && i.name.toLowerCase().includes(q) ? ' hit' : ''}"${i.who ? ` title="Seen on ${i.who}"` : ''}><span>${esc(i.name)}${i.who ? `<i>${i.who[0]}</i>` : ''}</span>${i.price ? `<b>${esc(i.price)}</b>` : ''}</li>`);
   const shown = open ? chips : chips.slice(0, N);
-  const v = vids[0];
   return `<div class="sells"><div class="sh">What they sell</div>
     ${s.sells ? `<div class="sum">${esc(s.sells)}</div>` : ''}
     ${photos.length ? `<div class="ph">${photos.map(i => `<figure><img src="${esc(i.img)}" alt="${esc(i.name)}" loading="lazy"><figcaption>${esc(i.name)}${i.price ? ' · ' + esc(i.price) : ''}</figcaption></figure>`).join('')}</div>` : ''}
     ${shown.length ? `<ul class="its">${shown.join('')}</ul>${chips.length > N && !open ? `<button class="more" onclick="event.stopPropagation();setTimeout(()=>window.__more('${s.id}'))">+${chips.length - N} more</button>` : ''}` : ''}
     ${items.some(i => i.who) ? '<div class="src">J = seen on Jason, L = seen on Lucia</div>' : ''}
-    ${v ? `<a class="vid" href="${esc(v.url)}" target="_blank" rel="noopener">${PLAY}<span>Watch: ${esc(v.title)}${v.creator ? ' by ' + esc(v.creator) : ''}</span></a>` : ''}
   </div>`;
 }
 
