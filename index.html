@@ -364,7 +364,7 @@ function visible(s){
   if (state.hide && visited.has(s.id) && s.id !== state.sel) return false;
   if (!state.q) return true;
   const q = state.q.toLowerCase();
-  return hay(s).includes(q);
+  return wordRe(q).test(hay(s));
 }
 
 function apply(){
@@ -379,11 +379,16 @@ function apply(){
 
 // Search covers names, areas, notes and every item a store sells
 const hay = s => (s._hay ||= [s.name, s.area, s.category, s.note, s.sells || '', ...(s.items || []).map(i => i.name + ' ' + (i.type || '')), ...(s.tags || [])].join(' ').toLowerCase());
+// Match from the start of a word, so "suit" finds suits but not swimsuits
+const wordRe = q => (wordRe.c && wordRe.q === q) ? wordRe.c : (wordRe.q = q, wordRe.c = new RegExp('(^|[^a-z0-9])' + q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'));
 const itemHit = s => { if (!state.q) return ''; s.items ||= []; const q = state.q.toLowerCase();
   if ((s.name + ' ' + s.area + ' ' + s.category).toLowerCase().includes(q)) return '';
-  const i = s.items.find(i => i.name.toLowerCase().includes(q) || (i.type||'').toLowerCase().includes(q)); if (i) return i.name;
-  const g = (s.tags || []).find(w => w.includes(q) || q.includes(w)); return g || ''; };
+  const r = wordRe(q); const i = s.items.find(i => r.test(i.name) || r.test(i.type || '')); if (i) return i.name;
+  const g = (s.tags || []).find(w => r.test(w) || q.includes(w)); return g || ''; };
 const PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+// One credit link per source type (GAMES.GG guide, YouTube, other site)
+const srcLinks = list => { const seen = new Set(); return list.map(u => [/games\.gg/.test(u) ? 'GAMES.GG guide' : /youtu/.test(u) ? 'YouTube' : new URL(u).hostname.replace('www.',''), u])
+  .filter(([l]) => !seen.has(l) && seen.add(l)).slice(0, 3).map(([l, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(l)}</a>`).join(', '); };
 function sells(s){
   const items = s.items || [], photos = items.filter(i => i.img), vids = s.videos || [];
   if (!items.length && !s.sells && !vids.length) return '';
@@ -396,7 +401,7 @@ function sells(s){
     ${photos.length ? `<div class="ph">${photos.map(i => `<figure><img src="${esc(i.img)}" alt="${esc(i.name)}" loading="lazy"><figcaption>${esc(i.name)}${i.price ? ' · ' + esc(i.price) : ''}</figcaption></figure>`).join('')}</div>` : ''}
     ${shown.length ? `<div class="its">${shown.join('')}${chips.length > N && !open ? `<button class="more" onclick="event.stopPropagation();setTimeout(()=>window.__more('${s.id}'))">+${chips.length - N} more</button>` : ''}</div>` : ''}
     ${items.some(i => i.who) ? '<div class="src">J and L mark items guides showed on Jason or Lucia.</div>' : ''}
-    ${s.sources && s.sources.length ? `<div class="src">Source: ${s.sources.slice(0,2).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${/games\.gg/.test(u) ? 'GAMES.GG guide' : /youtu/.test(u) ? 'YouTube video' : esc(new URL(u).hostname.replace('www.',''))}</a>`).join(', ')}</div>` : ''}
+    ${s.sources && s.sources.length ? `<div class="src">Source: ${srcLinks(s.sources)}</div>` : ''}
     ${v ? `<a class="vid" href="${esc(v.url)}" target="_blank" rel="noopener">${PLAY}<span>Watch: ${esc(v.title)}${v.creator ? ' by ' + esc(v.creator) : ''}</span></a>` : ''}
   </div>`;
 }
