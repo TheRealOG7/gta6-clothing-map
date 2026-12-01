@@ -142,6 +142,26 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
 .pp h3{margin:4px 0 2px;font:600 16px/22px Inter}
 .pp .ar{color:var(--fg-soft);font-size:13px}
 .pp .nt{margin-top:8px;color:var(--neutral-type);font-size:13px}
+.pp .sells{margin-top:12px;padding-top:10px;border-top:1px solid var(--border)}
+.pp .sh{font:600 11px/16px Inter;letter-spacing:.06em;text-transform:uppercase;color:var(--muted-fg);margin-bottom:6px}
+.pp .sum{font-size:13px;color:var(--neutral-type);margin-bottom:8px}
+.pp .its{display:flex;flex-wrap:wrap;gap:4px;max-height:156px;overflow:auto;scrollbar-width:thin}
+.pp .it{font-size:12px;line-height:22px;padding:0 8px;border-radius:9999px;background:var(--card);border:1px solid var(--border);color:var(--neutral-type)}
+.pp .it i{font:600 9px/14px Inter;font-style:normal;margin-left:4px;padding:0 3px;border-radius:3px;background:var(--input);color:var(--neutral-type)}
+.pp .it b{font:500 11px "JetBrains Mono",monospace;color:var(--muted-fg);margin-left:4px}
+.pp .it.hit{border-color:var(--primary);color:var(--foreground)}
+.pp .ph{display:flex;gap:6px;overflow-x:auto;margin:0 -2px 8px;padding:0 2px;scrollbar-width:thin}
+.pp .ph figure{margin:0;flex:none;width:92px}
+.pp .ph img{width:92px;height:92px;object-fit:cover;border-radius:var(--r-lg);display:block;background:var(--card)}
+.pp .ph figcaption{font-size:11px;line-height:14px;color:var(--muted-fg);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp .more{background:none;border:0;padding:0 4px;font-size:12px;color:var(--primary-type);cursor:pointer;font-weight:600}
+.pp .vid{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px;color:var(--neutral-type);text-decoration:none}
+.pp .vid:hover{color:var(--foreground)}
+.pp .vid svg{color:var(--primary-type);flex:none}
+.pp .src{margin-top:6px;font-size:11px;color:var(--muted-fg)}
+.pp .src a{color:var(--muted-fg)}
+.tip{margin:8px 8px 4px;padding:10px 12px;border-radius:var(--r-lg);background:rgba(35,219,140,.08);border:1px solid rgba(35,219,140,.3);font-size:13px;color:var(--neutral-type)}
+.row .hitm{color:var(--primary-type)}
 .pp .cf{margin-top:10px;font-size:12px;color:var(--muted-fg);display:flex;gap:6px;align-items:flex-start}
 .pp .acts{display:flex;gap:8px;margin-top:12px}
 .pbtn{height:36px;padding:0 12px;border-radius:var(--r-lg);border:1px solid var(--border);background:var(--card);
@@ -188,7 +208,7 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
       </div>
       <div class="search">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="q" type="search" placeholder="Search stores or areas" autocomplete="off" aria-label="Search stores or areas">
+        <input id="q" type="search" placeholder="Search stores, areas or items" autocomplete="off" aria-label="Search stores, areas or items">
         <button class="clear" id="clear" aria-label="Clear search">✕</button>
       </div>
       <div class="chips" id="chips" role="toolbar" aria-label="Filter by store type"></div>
@@ -250,13 +270,13 @@ const KEY = 'gtamap:visited:v1';
 let visited = new Set();
 try { visited = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); } catch(_){}
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...visited])); } catch(_){} };
-let stores = [], markers = {}, map, W, H;
+let stores = [], markers = {}, map, W, H, tips = [];
 
-fetch('stores.json').then(r => r.json()).then(init);
+fetch('stores.json', {cache:'no-cache'}).then(r => r.json()).then(init);
 
 function init(data){
   W = data.map.width; H = data.map.height;
-  stores = data.stores;
+  stores = data.stores; tips = data.tips || [];
   const bounds = [[-H,0],[0,W]];
   map = L.map('map', {crs:L.CRS.Simple, minZoom:-3, maxZoom:1.5, zoomSnap:.25, zoomControl:false,
     maxBounds:[[-H-400,-400],[400,W+400]], maxBoundsViscosity:.8, attributionControl:true});
@@ -270,7 +290,7 @@ function init(data){
   stores.forEach(s => {
     const m = L.marker([-s.y, s.x], {icon: pinIcon(s, false), title: s.name, riseOnHover:true, keyboard:true});
     m.on('click', () => select(s.id, false));
-    m.bindPopup(() => popup(s), {offset:[0,-8], autoPanPaddingTopLeft:[16,16], maxWidth:280,
+    m.bindPopup(() => popup(s), {offset:[0,-8], autoPanPaddingTopLeft:[16,16], maxWidth:320, minWidth:260,
       autoPanPaddingBottomRight:[16, innerWidth <= 760 ? 170 : 16]});
     m.on('popupclose', () => { if (state.sel === s.id) { state.sel = null; m.setIcon(pinIcon(s,false)); renderList(); syncURL(); } });
     markers[s.id] = m;
@@ -315,6 +335,7 @@ function popup(s){
     <div class="ar">${esc(displayArea(s.area))}</div>
     ${note ? `<div class="nt">${esc(note)}</div>` : ''}
     ${ue ? `<div class="nt"><span class="tag ue">Ultimate Edition only</span></div>` : ''}
+    ${sells(s)}
     <div class="cf">Pin marks the neighborhood. The storefront is close by.</div>
     <div class="acts">
       ${visited.has(s.id)
@@ -343,7 +364,7 @@ function visible(s){
   if (state.hide && visited.has(s.id) && s.id !== state.sel) return false;
   if (!state.q) return true;
   const q = state.q.toLowerCase();
-  return (s.name + ' ' + s.area + ' ' + s.category + ' ' + s.note).toLowerCase().includes(q);
+  return hay(s).includes(q);
 }
 
 function apply(){
@@ -354,6 +375,30 @@ function apply(){
   });
   stores.forEach(s => { const m = markers[s.id]; visible(s) ? m.addTo(map) : m.remove(); });
   renderList(); syncURL(); updateProg();
+}
+
+// Search covers names, areas, notes and every item a store sells
+const hay = s => (s._hay ||= [s.name, s.area, s.category, s.note, s.sells || '', ...(s.items || []).map(i => i.name + ' ' + (i.type || '')), ...(s.tags || [])].join(' ').toLowerCase());
+const itemHit = s => { if (!state.q) return ''; s.items ||= []; const q = state.q.toLowerCase();
+  if ((s.name + ' ' + s.area + ' ' + s.category).toLowerCase().includes(q)) return '';
+  const i = s.items.find(i => i.name.toLowerCase().includes(q) || (i.type||'').toLowerCase().includes(q)); if (i) return i.name;
+  const g = (s.tags || []).find(w => w.includes(q) || q.includes(w)); return g || ''; };
+const PLAY = '<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>';
+function sells(s){
+  const items = s.items || [], photos = items.filter(i => i.img), vids = s.videos || [];
+  if (!items.length && !s.sells && !vids.length) return '';
+  const q = (state.q || '').toLowerCase(), N = 10, open = state.more === s.id;
+  const chips = items.filter(i => !i.img).map(i => `<span class="it${q && i.name.toLowerCase().includes(q) ? ' hit' : ''}"${i.who ? ` title="Seen on ${i.who}"` : ''}>${esc(i.name)}${i.price ? `<b>${esc(i.price)}</b>` : ''}${i.who ? `<i>${i.who[0]}</i>` : ''}</span>`);
+  const shown = open ? chips : chips.slice(0, N);
+  const v = vids[0];
+  return `<div class="sells"><div class="sh">What they sell</div>
+    ${s.sells ? `<div class="sum">${esc(s.sells)}</div>` : ''}
+    ${photos.length ? `<div class="ph">${photos.map(i => `<figure><img src="${esc(i.img)}" alt="${esc(i.name)}" loading="lazy"><figcaption>${esc(i.name)}${i.price ? ' · ' + esc(i.price) : ''}</figcaption></figure>`).join('')}</div>` : ''}
+    ${shown.length ? `<div class="its">${shown.join('')}${chips.length > N && !open ? `<button class="more" onclick="event.stopPropagation();setTimeout(()=>window.__more('${s.id}'))">+${chips.length - N} more</button>` : ''}</div>` : ''}
+    ${items.some(i => i.who) ? '<div class="src">J and L mark items guides showed on Jason or Lucia.</div>' : ''}
+    ${s.sources && s.sources.length ? `<div class="src">Source: ${s.sources.slice(0,2).map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${/games\.gg/.test(u) ? 'GAMES.GG guide' : /youtu/.test(u) ? 'YouTube video' : esc(new URL(u).hostname.replace('www.',''))}</a>`).join(', ')}</div>` : ''}
+    ${v ? `<a class="vid" href="${esc(v.url)}" target="_blank" rel="noopener">${PLAY}<span>Watch: ${esc(v.title)}${v.creator ? ' by ' + esc(v.creator) : ''}</span></a>` : ''}
+  </div>`;
 }
 
 function updateProg(){
@@ -372,16 +417,19 @@ function fitVisible(){
 
 function renderList(){
   const v = stores.filter(visible);
+  const ql = (state.q || '').toLowerCase();
+  const tip = ql.length > 2 ? tips.find(x => x.k.some(k => ql.includes(k) || k.includes(ql))) : null;
+  const tipHtml = tip ? `<div class="tip">${esc(tip.t)}</div>` : '';
   $('count').innerHTML = `<b>${v.length}</b> of ${stores.length} places`;
-  if (!v.length) { $('list').innerHTML = `<div class="empty">${state.hide && visited.size ? 'You have visited every store here. Nice.' : 'No stores match. Try another word or clear the filters.'}</div>`; return; }
+  if (!v.length) { $('list').innerHTML = tipHtml + (tip ? '' : `<div class="empty">${state.hide && visited.size ? 'You have visited every store here. Nice.' : 'No stores match. Try another word or clear the filters.'}</div>`); return; }
   const groups = {};
   v.forEach(s => (groups[displayArea(s.area)] ||= []).push(s));
   const order = Object.keys(groups).sort((a,b) => (a==='Vice City') - (b==='Vice City') || (a==='Kelly County') - (b==='Kelly County') || a.localeCompare(b));
-  $('list').innerHTML = order.map(g => `<div class="group">${esc(g)} · ${groups[g].length}</div>` +
+  $('list').innerHTML = tipHtml + order.map(g => `<div class="group">${esc(g)} · ${groups[g].length}</div>` +
     groups[g].map(s => { const d = visited.has(s.id); return `<div class="row${state.sel===s.id?' active':''}${d?' done':''}" style="--c:${CATS[s.category].c}">
       <button class="go" data-id="${s.id}">
         <span class="ic">${svg(s.category,15)}</span>
-        <span class="t"><div class="nm">${esc(s.name)}</div><div class="ar">${esc(s.category)}</div></span>
+        <span class="t"><div class="nm">${esc(s.name)}</div><div class="ar">${itemHit(s) ? `<span class="hitm">Sells ${esc(itemHit(s))}</span>` : esc(s.category)}</div></span>
         ${/Ultimate/.test(s.note) ? '<span class="tag ue">UE</span>' : ''}
       </button>
       <button class="chk" data-v="${s.id}" aria-pressed="${d}" aria-label="${d?'Unmark':'Mark'} ${esc(s.name)} as visited" title="${d?'Visited':'Mark visited'}"><span>${d?CHECK:''}</span></button>
@@ -432,9 +480,10 @@ async function share(title, text, url){
     try { await navigator.share({title, text, url}); return; } catch(e){ if (e.name === 'AbortError') return; }
   }
   try { await navigator.clipboard.writeText(text + ' ' + url); toast('Link copied'); }
-  catch(_) { prompt('Copy this link', url); }
+  catch(_) { try { prompt('Copy this link', url); } catch(__) { toast('Could not copy. Link: ' + url); } }
 }
 window.__share = id => { const s = byId(id); share(s.name + ' | GTA 6', `${s.name} in ${displayArea(s.area)}, GTA 6. Find it on the GAMES.GG clothing store map:`, shareURL(id)); };
+window.__more = id => { state.more = id; const s = byId(id), pu = markers[id].getPopup(); if (pu && pu.isOpen()) pu.setContent(popup(s)); };
 window.__toggle = id => {
   const s = byId(id), on = !visited.has(id);
   on ? visited.add(id) : visited.delete(id); save();
