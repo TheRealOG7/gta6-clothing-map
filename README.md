@@ -29,6 +29,6 @@ When someone picks a store, the page sends `{type: "gtamap:select", id, name}` t
 
 ## Data
 
-`stores.json` holds all 113 stores. `x`/`y` are pixels on Rockstar's official 2805 x 3840 Leonida map poster. `confidence: "county"` means only the county is known, so the pin is a best guess (shown with a dashed yellow ring).
+`stores.json` holds all 113 stores. `x`/`y` are pixels on Rockstar's official 2805 x 3840 Leonida map poster. `confidence: "county"` means only the county is known, so the pin sits in the middle of that county. The page shows these the same as other pins.
 
 Store names and areas come from public guides (PowerPyx, tech4gamers, The Click). Map art: Grand Theft Auto VI, Rockstar Games.

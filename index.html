@@ -86,16 +86,10 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
 .btn{width:40px;height:40px;border-radius:var(--r-lg);border:1px solid var(--border);background:var(--card);
   display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow);color:var(--foreground)}
 .btn:hover{background:var(--popover)}
-.legend{position:absolute;left:12px;bottom:12px;z-index:500;background:var(--card);border:1px solid var(--border);
-  border-radius:var(--r-lg);padding:6px 10px;font-size:11px;color:var(--muted-fg);display:flex;gap:12px;box-shadow:var(--shadow)}
-.legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{width:10px;height:10px;border-radius:50%;border:2px solid var(--foreground);display:inline-block}
-.legend i.d{border-style:dashed;border-color:var(--warning)}
 
 /* Pins */
 .pin{width:30px;height:30px;border-radius:50%;background:var(--c);color:#030712;display:grid;place-items:center;
   border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.5);transition:transform .15s}
-.pin.low{border:2px dashed var(--warning)}
 .pin.sel{transform:scale(1.3);box-shadow:0 0 0 4px rgba(35,219,140,.45),0 2px 8px rgba(0,0,0,.6)}
 .leaflet-marker-icon:hover .pin{transform:scale(1.15)}
 .leaflet-marker-icon{display:grid;place-items:center}
@@ -141,7 +135,6 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
   .chips{flex-wrap:nowrap;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}
   .chips::-webkit-scrollbar{display:none}
   .chip{flex:none}
-  .legend{bottom:auto;top:12px}
   .foot{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -176,7 +169,6 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
       <button class="btn" id="zvc" aria-label="Zoom to Vice City" title="Vice City"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V9l5-3v15M9 21V4l6 3v14M15 21v-9l5 2v7M2 21h20"/></svg></button>
       <button class="btn" id="zall" aria-label="Show whole map" title="Whole map"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     </div>
-    <div class="legend"><span><i></i>Area confirmed</span><span><i class="d"></i>Best guess</span></div>
     <div class="toast" id="toast">Link copied</div>
   </main>
 </div>
@@ -252,23 +244,20 @@ function init(data){
 
 function pinIcon(s, sel){
   return L.divIcon({className:'', iconSize:[30,30], iconAnchor:[15,15], popupAnchor:[0,-10],
-    html:`<div class="pin${s.confidence==='county'?' low':''}${sel?' sel':''}" style="--c:${CATS[s.category].c}">${svg(s.category,15)}</div>`});
+    html:`<div class="pin${sel?' sel':''}" style="--c:${CATS[s.category].c}">${svg(s.category,15)}</div>`});
 }
 
 function popup(s){
   const cat = CATS[s.category];
-  const low = s.confidence === 'county';
   const ue = /Ultimate Edition/.test(s.note);
   const note = s.note.replace(/,?\s*Ultimate Edition only/,'').trim();
   return `<div class="pp" style="--c:${cat.c}">
     <div class="cat">${svg(s.category,13)} ${esc(s.category)}</div>
     <h3>${esc(s.name)}</h3>
-    <div class="ar">${esc(displayArea(s.area))}${low ? ', area not confirmed yet' : ''}</div>
+    <div class="ar">${esc(displayArea(s.area))}</div>
     ${note ? `<div class="nt">${esc(note)}</div>` : ''}
     ${ue ? `<div class="nt"><span class="tag ue">Ultimate Edition only</span></div>` : ''}
-    <div class="cf">${low
-      ? '<span class="tag warn">Best guess</span><span>No guide lists the exact area yet. We will update this pin.</span>'
-      : 'Pin marks the neighborhood. The storefront is close by.'}</div>
+    <div class="cf">Pin marks the neighborhood. The storefront is close by.</div>
     <div class="acts">
       <button class="pbtn primary" onclick="window.__zoomTo('${s.id}')">Zoom in</button>
       <button class="pbtn" onclick="window.__share('${s.id}')"><svg width="14" height="14" viewBox="0 0 24 24" ${S}><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></svg>Copy link</button>
@@ -319,11 +308,11 @@ function renderList(){
   const groups = {};
   v.forEach(s => (groups[displayArea(s.area)] ||= []).push(s));
   const order = Object.keys(groups).sort((a,b) => (a==='Vice City') - (b==='Vice City') || (a==='Kelly County') - (b==='Kelly County') || a.localeCompare(b));
-  $('list').innerHTML = order.map(g => `<div class="group">${esc(g === 'Vice City' || g === 'Kelly County' ? g + ', area unconfirmed' : g)} · ${groups[g].length}</div>` +
+  $('list').innerHTML = order.map(g => `<div class="group">${esc(g)} · ${groups[g].length}</div>` +
     groups[g].map(s => `<button class="row${state.sel===s.id?' active':''}" data-id="${s.id}" style="--c:${CATS[s.category].c}">
       <span class="ic">${svg(s.category,15)}</span>
       <span class="t"><div class="nm">${esc(s.name)}</div><div class="ar">${esc(s.category)}</div></span>
-      ${s.confidence==='county' ? '<span class="tag warn">Guess</span>' : ''}${/Ultimate/.test(s.note) ? '<span class="tag ue">UE</span>' : ''}
+      ${/Ultimate/.test(s.note) ? '<span class="tag ue">UE</span>' : ''}
     </button>`).join('')).join('');
 }
 $('list').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) select(r.dataset.id, true); });
