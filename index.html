@@ -193,6 +193,14 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
 /* "You are here" spot for nearest-store sorting */
 .you{width:22px;height:22px;border-radius:50%;background:#fff;border:5px solid var(--primary);box-shadow:0 0 0 6px rgba(35,219,140,.3),0 2px 8px rgba(0,0,0,.6);cursor:grab}
 .picking,.picking .leaflet-interactive{cursor:crosshair!important}
+.pickbar{position:absolute;left:12px;right:64px;top:12px;z-index:650;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;
+  background:var(--popover);border:1px solid var(--primary);border-radius:var(--r-lg);box-shadow:var(--shadow);font-size:14px;line-height:20px}
+.pickbar[hidden]{display:none}
+.pickbar .pdot{width:14px;height:14px;flex:none;border-radius:50%;background:#fff;border:4px solid var(--primary);box-shadow:0 0 0 4px rgba(35,219,140,.3)}
+.pickbar span{flex:1;min-width:0}
+.pickbar b{display:block;font-weight:600}
+.pickbar small{display:block;color:var(--muted-fg);font-size:12px;line-height:16px}
+.pickbar button{flex:none;height:36px;padding:0 14px;border-radius:var(--r-lg);border:1px solid var(--border);background:var(--card);font-weight:600;font-size:13px;cursor:pointer}
 /* Phone store details: a bottom sheet instead of a small map bubble */
 .sheet{display:none}
 
@@ -276,6 +284,7 @@ h1{margin:2px 0 0;font:700 20px/28px Inter;letter-spacing:-.01em}
       <button class="btn" id="zvc" aria-label="Zoom to Vice City" title="Vice City"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 21V9l5-3v15M9 21V4l6 3v14M15 21v-9l5 2v7M2 21h20"/></svg></button>
       <button class="btn" id="zall" aria-label="Show whole map" title="Whole map"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
     </div>
+    <div class="pickbar" id="pickbar" hidden role="status"><i class="pdot"></i><span><b>Tap the map where you are</b><small>Stores will sort from closest to farthest</small></span><button id="pickx">Cancel</button></div>
     <div class="toast" id="toast">Link copied</div>
   </main>
   <div class="sheet" id="sheet" hidden role="dialog" aria-label="Store details"><div class="grab"></div><button class="sx" id="sheetx" aria-label="Close">✕</button><div id="sheetc"></div></div>
@@ -373,14 +382,14 @@ function init(data){
   };
   $('tiers').onclick = e => { const b = e.target.closest('button'); if (!b) return; state.tier = +b.dataset.t; apply(); fitVisible(); };
   $('savedf').onclick = () => { state.saved = !state.saved; apply(); if (state.saved) fitVisible(); };
-  $('snear').onclick = () => { if (state.near) return fitNear(); state.picking = true; map.getContainer().classList.add('picking'); sortBtns();
-    if (isMobile()) { $('panel').classList.add('min'); $('panel').classList.remove('max'); }
-    toast('Tap the map where you are in the game', 4000); };
-  $('sarea').onclick = () => { state.near = null; state.picking = false; map.getContainer().classList.remove('picking'); if (you) { you.remove(); you = null; } sortBtns(); renderList(); };
+  $('snear').onclick = () => { if (state.near) return fitNear(); deselect(); picking(true);
+    if (isMobile()) { $('panel').classList.add('min'); $('panel').classList.remove('max'); } };
+  $('pickx').onclick = e => { e.stopPropagation(); picking(false); };
+  $('sarea').onclick = () => { state.near = null; picking(false); if (you) { you.remove(); you = null; } sortBtns(); renderList(); };
   map.on('click', e => { if (state.picking) return setNear(e.latlng); if (isMobile() && state.sel) deselect(); });
   $('sheetx').onclick = () => deselect();
   document.addEventListener('keydown', e => { if (e.key !== 'Escape') return;
-    if (state.picking) { state.picking = false; map.getContainer().classList.remove('picking'); sortBtns(); } else deselect(); });
+    if (state.picking) picking(false); else deselect(); });
   $('zin').onclick = () => map.zoomIn(.75);
   $('zout').onclick = () => map.zoomOut(.75);
   $('zall').onclick = () => map.flyToBounds(bounds, {duration:.6});
@@ -551,8 +560,10 @@ function deselect(){
 // Nearest-store sorting from a spot the player taps
 const byDist = (a, b) => (a.x - state.near.x) ** 2 + (a.y - state.near.y) ** 2 - ((b.x - state.near.x) ** 2 + (b.y - state.near.y) ** 2);
 const sortBtns = () => { $('snear').setAttribute('aria-pressed', String(!!(state.near || state.picking))); $('sarea').setAttribute('aria-pressed', String(!state.near && !state.picking)); };
+// Pick mode: a banner stays on the map until the player taps their spot or cancels
+function picking(on){ state.picking = on; map.getContainer().classList.toggle('picking', on); $('pickbar').hidden = !on; sortBtns(); }
 function setNear(ll){
-  state.picking = false; map.getContainer().classList.remove('picking');
+  picking(false);
   state.near = {x: ll.lng, y: -ll.lat};
   if (!you) {
     you = L.marker(ll, {icon: L.divIcon({className:'', iconSize:[22,22], iconAnchor:[11,11], html:'<div class="you"></div>'}),
